@@ -24,11 +24,12 @@ export interface GatePorts {
 
 // owner: none = not asked yet, me = this tab plays, other = another tab plays, lost = the owner closed and this tab may take over by a click
 export type Owner = 'none' | 'me' | 'other' | 'lost';
-export interface GateState { tested: boolean; started: boolean; owner: Owner; running: boolean; wakeLost: boolean; hiddenReturn: boolean; msg: string | null }
-export const gateStore = createStore<GateState>(() => ({ tested: false, started: false, owner: 'none', running: false, wakeLost: false, hiddenReturn: false, msg: null }));
+export interface GateState { tested: boolean; started: boolean; owner: Owner; running: boolean; wakeLost: boolean; hiddenReturn: boolean; msg: string | null; muted: boolean }
+export const gateStore = createStore<GateState>(() => ({ tested: false, started: false, owner: 'none', running: false, wakeLost: false, hiddenReturn: false, msg: null, muted: false }));
 
-export type SirenView = 'locked' | 'on' | 'off' | 'other';
-export const sirenView = (g: GateState): SirenView => (!g.started ? 'locked' : g.owner === 'other' ? 'other' : g.owner === 'me' && g.running ? 'on' : 'off');
+// S7-9 (ADR 0079): 'muted' is shown only once the siren would otherwise be on, so a quiet screen before Start monitoring never says "Muted".
+export type SirenView = 'locked' | 'on' | 'off' | 'other' | 'muted';
+export const sirenView = (g: GateState): SirenView => (!g.started ? 'locked' : g.owner === 'other' ? 'other' : g.owner !== 'me' || !g.running ? 'off' : g.muted ? 'muted' : 'on');
 
 const startMsg = (r: ActionResult<unknown>): string | null => {
   switch (r.kind) {
@@ -47,7 +48,7 @@ export function createGate(p: GatePorts, o: { store?: StoreApi<GateState>; audio
   const sync = () => {
     store.setState({ running: !!ctx && (ctx.state === undefined || ctx.state === 'running') });
     const g = store.getState();
-    audio.setState({ ctx, unlocked: g.started && g.owner === 'me' && g.running });
+    audio.setState({ ctx, unlocked: g.started && g.owner === 'me' && g.running && !g.muted });
   };
   const holder = () => new Promise<void>((res) => { hold = res; });
   const takeLock = (): Promise<Owner> => {
@@ -112,6 +113,10 @@ export function createGate(p: GatePorts, o: { store?: StoreApi<GateState>; audio
       if (store.getState().owner === 'lost') set({ owner: 'me' });
       sync();
     },
+    // S7-9 (ADR 0079): Mute stops the browser siren sounding, for testing or a quiet moment, without giving up the audio-owner lock or ending Start monitoring.
+    // The UI asks to confirm before calling this; the gate itself does not ask, so it stays testable without a dialog.
+    mute(): void { set({ muted: true }); sync(); },
+    unmute(): void { set({ muted: false }); sync(); },
     // Called every second from the data tick: has the browser suspended or blocked audio?
     check(): void {
       sync();

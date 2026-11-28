@@ -78,8 +78,12 @@ export default function SettingsPanel({ api, onClose, saveDeps }: { api: Api; on
   const active = rows.filter((r) => r.active), nodes = roster.filter((r) => r.active);
 
   return (
-    <section aria-label="Settings" className="max-h-[60dvh] space-y-3 overflow-y-auto border-b-2 border-card-border bg-white p-3">
-      <div className="flex items-center justify-between"><h2 className="text-xl font-bold">Settings</h2><button type="button" className={BTN} onClick={onClose}>Close settings</button></div>
+    // S7-9 (ADR 0079): a centered pop-up over the rest of the page (dimmed and blurred), not a strip in normal flow, so Settings no longer pushes the readings down.
+    <div role="presentation" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <section aria-label="Settings" className="max-h-[85dvh] w-full max-w-3xl space-y-3 overflow-y-auto rounded-card border-2 border-card-border bg-white p-3 shadow-lg">
+      <div className="flex items-center justify-between"><h2 className="text-xl font-bold">Settings</h2>
+        <button type="button" aria-label="Close settings" className="flex size-11 items-center justify-center rounded-lg border-2 border-card-border text-xl font-bold text-ink" onClick={onClose}>✕</button>
+      </div>
       {note && <p role="status" className="text-base font-semibold">{note}</p>}
       {load.kind === 'loading' && <p className="text-base">Loading firefighters...</p>}
       {load.kind === 'failed' && <p role="status" className="text-base font-semibold">{load.text} <button type="button" className={BTN} onClick={() => { void run(); }}>Try again</button></p>}
@@ -184,5 +188,6 @@ export default function SettingsPanel({ api, onClose, saveDeps }: { api: Api; on
         </>
       )}
     </section>
+    </div>
   );
 }
