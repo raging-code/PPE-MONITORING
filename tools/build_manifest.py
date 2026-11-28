@@ -5,7 +5,7 @@ Keys, in this order: schema_version, rev_tag, git_commit, esp_idf_version, pytho
   esp_idf_version       $ESP_IDF_VERSION, else the first line of firmware/esp_idf_version.txt (the exact IDF tag and patch sha); null until one of them exists.
   python_lock_sha256    SHA-256 of requirements.lock (P27b writes it); npm_lock_sha256 of dashboard/package-lock.json. Text files are hashed with LF line ends, so Windows and Linux agree.
   constants_sha256, alert_catalog_sha256   canonical sorted compact UTF-8 JSON, the same serialisation as settings.constants_hash.
-  stl_sha256            SHA-256 of the bytes of dashboard/public/jacket_model.stl; null while the optional model does not exist.
+  stl_sha256            SHA-256 of the bytes of dashboard/public/jacket_model.stl, else of jacket_model.glb (ADR 0078); null while the optional model does not exist.
   openapi_sha256        SHA-256 of shared/openapi.json (LF line ends).
   built_ts_utc          ISO 8601 UTC with a Z, from --ts, else $SOURCE_DATE_EPOCH, else now.
 A key whose source is missing is null (never a made-up value) and is named on stderr; --strict exits 1 when any key except stl_sha256 is null. Writes dist/build_manifest.json (dist/ is ignored by git) unless --out says otherwise."""
@@ -18,6 +18,7 @@ KEYS = ('schema_version', 'rev_tag', 'git_commit', 'esp_idf_version', 'python_lo
 OPTIONAL = ('stl_sha256',)
 FILES = {'python_lock_sha256': 'requirements.lock', 'npm_lock_sha256': 'dashboard/package-lock.json', 'constants_sha256': 'shared/constants.json', 'alert_catalog_sha256': 'shared/alert_catalog.json',
          'stl_sha256': 'dashboard/public/jacket_model.stl', 'openapi_sha256': 'shared/openapi.json'}
+MODEL_GLB = 'dashboard/public/jacket_model.glb'
 TITLE = re.compile(r'Software Design\s*\(Compact\s*[—–-]+\s*Rev\s+(\d+)\.(\d+)\)')
 
 class ManifestError(Exception): pass
@@ -68,7 +69,9 @@ def build(root=ROOT, env=None, now=None):
     """The manifest as a dict with the keys of KEYS in order. A missing source file gives null."""
     root = Path(root); env = os.environ if env is None else env
     def hashed(key, fn):
-        p = root / FILES[key]; return fn(p) if p.is_file() else None
+        p = root / FILES[key]
+        if key == 'stl_sha256' and not p.is_file(): p = root / MODEL_GLB      # ADR 0078: the model is now a .glb; the key keeps its name (design 13). A .stl, if one exists, still wins.
+        return fn(p) if p.is_file() else None
     m = {'schema_version': 1, 'rev_tag': rev_tag(root), 'git_commit': git_commit(root, env), 'esp_idf_version': esp_idf(root, env),
          'python_lock_sha256': hashed('python_lock_sha256', text_sha), 'npm_lock_sha256': hashed('npm_lock_sha256', text_sha),
          'constants_sha256': hashed('constants_sha256', canonical_sha), 'alert_catalog_sha256': hashed('alert_catalog_sha256', canonical_sha),

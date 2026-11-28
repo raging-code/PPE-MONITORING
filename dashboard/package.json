@@ -12,11 +12,13 @@
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.0",
+    "@react-three/fiber": "9.4.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "tailwind-merge": "^3.3.0",
+    "three": "0.180.0",
     "zustand": "^5.0.0"
   },
   "devDependencies": {
@@ -27,6 +29,7 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
+    "@types/three": "0.180.0",
     "@vitejs/plugin-react": "^5.0.0",
     "jsdom": "^26.1.0",
     "tailwindcss": "^4.1.0",

@@ -2,4 +2,5 @@
 * text=auto eol=lf
 *.docx binary
 *.stl binary
+*.glb binary
 *.wav binary

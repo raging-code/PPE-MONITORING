@@ -10,7 +10,7 @@ log = logging.getLogger('ppe.static')
 
 TYPES = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.map': 'application/json',
          '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.ico': 'image/x-icon', '.woff2': 'font/woff2', '.woff': 'font/woff',
-         '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json'}
+         '.txt': 'text/plain; charset=utf-8', '.webmanifest': 'application/manifest+json', '.glb': 'model/gltf-binary'}      # .glb: the 3D jacket (ADR 0078)
 NOT_SERVED = ('api', 'ws')                                                       # first path segments that belong to the API and the sockets
 
 def csp(bind_port):
