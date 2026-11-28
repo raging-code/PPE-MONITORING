@@ -16,7 +16,7 @@ export default function ComponentGrid({ node, alerts, limits }: GridProps) {
   return (
     <section aria-label="Jacket components" data-testid="grid" className="rounded-card border-2 border-card-border bg-white p-4 shadow-sm">
       <h2 className="mb-2 text-xl font-bold">{node.alias} components</h2>
-      <ul className="m-0 grid list-none gap-2 p-0 md:grid-cols-3">
+      <ul className="m-0 grid list-none grid-cols-1 gap-2 p-0 sm:grid-cols-2">
         {hotspotStates(node, alerts, limits).map((h) => (
           <li key={h.id} data-testid={`hs-${h.id}`} data-tone={h.tone} className={cn('rounded-lg border-2 border-card-border px-3 py-2', LOOK[h.tone].box)}>
             <span className="block text-sm font-semibold">{h.label}</span>

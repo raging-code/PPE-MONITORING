@@ -39,7 +39,7 @@ export default function EventLog({ fetchFn, saveDeps }: { fetchFn?: typeof fetch
       {status === 'failed' && <p role="status" className="m-0 text-base font-semibold">The event log could not be loaded. <button type="button" className={BTN} onClick={() => { void refreshLog(api); }}>Reload event log</button></p>}
       {status === 'ok' && shown.length === 0 && <p className="m-0 text-base">No events yet.</p>}
       {shown.length > 0 && (
-        <div className="overflow-x-auto">
+        <div className="max-h-72 overflow-auto">
           <table className="w-full text-left text-base">
             <thead><tr><th className="p-1">Time (Manila)</th><th className="p-1">Responder</th><th className="p-1">Event</th>{diag && <><th className="p-1">Type</th><th className="p-1">Code</th><th className="p-1">Seq</th></>}</tr></thead>
             <tbody>{shown.map((r) => (

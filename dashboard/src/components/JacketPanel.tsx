@@ -17,7 +17,7 @@ export default function JacketPanel(props: GridProps) {
   const onFail = useCallback((why: string) => { console.warn('3D jacket unavailable:', why); setState('failed'); }, []);
   const show = draw && state !== 'failed';
   return (
-    <div className="grid gap-4">
+    <div className={show ? 'grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : 'grid gap-4'}>
       {show && (
         <section aria-label="3D jacket" data-testid="jacket3d" className="rounded-card border-2 border-card-border bg-white p-4 shadow-sm">
           <div className="mb-2 flex items-center justify-between gap-2">
