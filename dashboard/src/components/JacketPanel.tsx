@@ -23,11 +23,11 @@ function CoGauge({ node }: { node: GridProps['node'] }) {
   const consts = useLive((s) => s.constants), lim = limitsFrom(consts), lv = levelView(node.level);
   const co = node.co_validity === 'UNRELIABLE' ? null : node.co_ppm, unreliable = co === null;
   return (
-    <section aria-label="Carbon monoxide" data-testid="co-gauge" className="flex flex-col items-center gap-1 text-center xl:w-[16rem] xl:items-end xl:text-right">
-      <p className="m-0 text-sm font-semibold text-dim">Carbon monoxide</p>
-      <p role="img" aria-label={unreliable ? 'CO unreliable' : `CO ${Math.round(co ?? 0)} of ${lim.danger} ppm`} className="m-0 mt-1.5 text-[68px] font-extrabold leading-none tracking-[-0.035em] text-fg" style={node.level === 'WARNING' || node.level === 'DANGER' ? { color: TONE[node.level] } : undefined}>{co === null ? '?' : Math.round(co)}<span className="ml-1 text-[17px] font-semibold tracking-normal text-dim">ppm</span></p>
-      <p className="mt-3.5 inline-flex w-fit items-center gap-1.5 rounded-full border border-line px-3.5 py-1.5 text-sm font-semibold text-dim">{lv.icon !== '•' && <span aria-hidden="true">{lv.icon} </span>}{lv.word}</p>
-      <p className="m-0 mt-3 text-sm text-dim">Warning <b className="font-semibold text-fg/80">{lim.warn}</b> · Danger <b className="font-semibold text-fg/80">{lim.danger}</b></p>
+    <section aria-label="Carbon monoxide" data-testid="co-gauge" className="flex flex-col items-center gap-1 text-center xl:w-[19rem] xl:items-end xl:text-right">
+      <p className="m-0 text-lg font-semibold text-muted">Carbon monoxide</p>
+      <p role="img" aria-label={unreliable ? 'CO unreliable' : `CO ${Math.round(co ?? 0)} of ${lim.danger} ppm`} className="m-0 mt-1.5 text-[88px] font-extrabold leading-none tracking-[-0.035em] text-fg" style={node.level === 'WARNING' || node.level === 'DANGER' ? { color: TONE[node.level] } : undefined}>{co === null ? '?' : Math.round(co)}<span className="ml-1.5 text-[24px] font-semibold tracking-normal text-muted">ppm</span></p>
+      <p className="mt-3.5 inline-flex w-fit items-center gap-1.5 rounded-full border border-line px-4 py-1.5 text-lg font-semibold text-fg/90">{lv.icon !== '•' && <span aria-hidden="true">{lv.icon} </span>}{lv.word}</p>
+      <p className="m-0 mt-3 text-lg text-muted">Warning <b className="font-semibold text-fg">{lim.warn}</b> · Danger <b className="font-semibold text-fg">{lim.danger}</b></p>
     </section>
   );
 }
@@ -38,8 +38,8 @@ function JacketHeader({ node }: { node: GridProps['node'] }) {
   const status = node.last_rx_ts !== null ? 'Connected' : monitoring ? 'Not connected' : 'Not connected · Not ready';
   return (
     <div data-testid="jacket-header" className="flex items-center justify-between gap-4 border-b border-line px-5 py-4 sm:px-7 sm:py-5">
-      <div><p className="m-0 text-base font-bold tracking-tight text-fg">{node.alias}</p>{wearer && <p className="m-0 mt-0.5 text-sm text-dim">Worn by {wearer}</p>}</div>
-      <p className="m-0 text-sm font-semibold text-dim">{status}</p>
+      <div><p className="m-0 text-2xl font-bold tracking-tight text-fg">{node.alias}</p>{wearer && <p className="m-0 mt-1 text-lg text-muted">Worn by {wearer}</p>}</div>
+      <p className="m-0 text-lg font-semibold text-muted">{status}</p>
     </div>
   );
 }

@@ -66,15 +66,17 @@ describe('banners in the Shell', () => {
 describe('empty states and NOT READY (3.7)', () => {
   const node = (id: number, alias: string, rx: number | null) => ({ node_id: id, alias, last_rx_ts: rx, co_ppm: null, temp_c: null, hum_pct: null, motion_g: null, bat_pct: rx ? 80 : null, scba: null, mandown: null, level: rx ? 'NORMAL' : null,
     link_state: rx ? 'ok' : 'not_connected', status2: null, flags: null, id_mode: null, status3: null, status4: null, co_validity: 'VALID', co_reason: null, scba_correction: null });
-  it('a rostered node never heard is a grey Not connected card with no level, and says NOT READY before Start monitoring', () => {
+  it('a rostered node never heard has no row of its own; the jacket card says Not connected and NOT READY before Start monitoring', () => {
     live({ monitoring_active: false, roster: [{ node_id: 1, alias: 'FF-01', active: 1 }, { node_id: 2, alias: 'FF-02', active: 1 }], nodes: [node(1, 'FF-01', 1000), node(2, 'FF-02', null)] });
     render(<Shell {...deps()} />);
-    const c = screen.getByTestId('node-FF-02-none'); expect(c.textContent).toContain('Not connected'); expect(c.textContent).toContain('NOT READY');
-    expect(c.className).not.toMatch(/level-/); expect(screen.queryByTestId('node-1')).not.toBeNull(); expect(screen.queryByTestId('node-2')).toBeNull();
+    expect(screen.queryByTestId('node-FF-02-none')).toBeNull(); expect(screen.queryByTestId('node-1')).not.toBeNull(); expect(screen.queryByTestId('node-2')).toBeNull();
+    expect(screen.queryByText(/NOT READY/)).toBeNull(); // the row that said it is gone
+    cleanup(); live({ monitoring_active: false, roster: [{ node_id: 2, alias: 'FF-02', active: 1 }], nodes: [node(2, 'FF-02', null)] }); render(<Shell {...deps()} />);
+    const h = screen.getByTestId('jacket-header'); expect(h.textContent).toContain('FF-02'); expect(h.textContent).toContain('Not connected'); expect(h.textContent).toContain('Not ready');
   });
-  it('NOT READY goes once monitoring is active, and a roster row with no node entry still shows its card', () => {
-    live({ monitoring_active: true, roster: [{ node_id: 3, alias: 'FF-03', active: 1 }], nodes: [] }); render(<Shell {...deps()} />);
-    const c = screen.getByTestId('node-FF-03-none'); expect(c.textContent).toContain('Not connected'); expect(c.textContent).not.toContain('NOT READY');
+  it('Not ready goes once monitoring is active', () => {
+    live({ monitoring_active: true, roster: [{ node_id: 3, alias: 'FF-03', active: 1 }], nodes: [node(3, 'FF-03', null)] }); render(<Shell {...deps()} />);
+    expect(screen.queryByTestId('node-FF-03-none')).toBeNull(); const h = screen.getByTestId('jacket-header'); expect(h.textContent).toContain('Not connected'); expect(h.textContent).not.toContain('Not ready');
   });
   it('an empty roster says so', () => {
     live({ roster: [], nodes: [] }); render(<Shell {...deps()} />);

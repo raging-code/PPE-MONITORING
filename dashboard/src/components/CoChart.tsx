@@ -29,18 +29,18 @@ export default function CoChart({ alias, history, now, limits, unreliable }: CoC
     <section aria-label={`${alias} CO trend`} data-testid="co-chart" className="rounded-2xl border border-line bg-surface-2 px-6 py-5">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h2 className="m-0 text-sm font-semibold text-dim"><span className="sr-only">{alias} </span>CO, last {mins} minutes</h2>
-          <p data-testid="co-now" className={p.last ? 'm-0 mt-1.5 text-[34px] font-bold leading-tight tracking-tight text-fg' : 'm-0 mt-2 text-lg font-semibold text-dim'}>{p.last ? `${p.last[1].toFixed(1)} ppm` : 'No CO readings yet'}</p>
+          <h2 className="m-0 text-lg font-semibold text-muted"><span className="sr-only">{alias} </span>CO, last {mins} minutes</h2>
+          <p data-testid="co-now" className={p.last ? 'm-0 mt-1.5 text-[44px] font-bold leading-tight tracking-tight text-fg' : 'm-0 mt-2 text-xl font-semibold text-muted'}>{p.last ? `${p.last[1].toFixed(1)} ppm` : 'No CO readings yet'}</p>
         </div>
         {pts.length > 0 && (
-          <p className="m-0 flex items-center gap-4 text-sm text-dim">
+          <p className="m-0 flex items-center gap-4 text-lg text-muted">
             <span>Peak <b className="ml-1 font-semibold text-fg">{peak.toFixed(0)}</b></span>
             <span aria-hidden="true" className="h-3 w-px bg-line" />
             <span>Avg <b className="ml-1 font-semibold text-fg">{avg.toFixed(0)}</b></span>
           </p>
         )}
       </div>
-      <div className="relative mt-8 h-32 text-accent" onPointerMove={onMove} onPointerLeave={() => setHov(null)}>
+      <div className="relative mt-10 h-40 text-accent" onPointerMove={onMove} onPointerLeave={() => setHov(null)}>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={`CO in ppm, last ${mins} minutes, with lines at ${limits.warn} and ${limits.danger} ppm`} className="h-full w-full">
           <line data-testid="line-warn" y1={p.yWarn} y2={p.yWarn} {...LINE} className="text-level-warning opacity-50" />
           <line data-testid="line-danger" y1={p.yDanger} y2={p.yDanger} {...LINE} className="text-red-400 opacity-50" />
@@ -59,14 +59,14 @@ export default function CoChart({ alias, history, now, limits, unreliable }: CoC
           <>
             <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 w-px bg-fg/20" style={{ left: `${hx}%` }} />
             <span aria-hidden="true" className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-fg bg-surface-2" style={{ left: `${hx}%`, top: `${yOf(h[1])}%` }} />
-            <span aria-hidden="true" className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg border border-line bg-surface px-2 py-1 text-sm font-semibold text-fg" style={{ left: `${Math.min(Math.max(hx, 14), 86)}%`, top: `${Math.max(yOf(h[1]) - 8, 0)}%` }}>{h[1].toFixed(1)} ppm · {ago === 0 ? 'now' : `${ago} min ago`}</span>
+            <span aria-hidden="true" className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg border border-line bg-surface px-2.5 py-1 text-base font-semibold text-fg" style={{ left: `${Math.min(Math.max(hx, 14), 86)}%`, top: `${Math.max(yOf(h[1]) - 8, 0)}%` }}>{h[1].toFixed(1)} ppm · {ago === 0 ? 'now' : `${ago} min ago`}</span>
           </>
         )}
-        <span className="pointer-events-none absolute right-1 -translate-y-full px-1 text-sm font-medium text-dim" style={{ top: `${p.yDanger}%` }}>{limits.danger} ppm danger</span>
-        <span className="pointer-events-none absolute right-1 -translate-y-full px-1 text-sm font-medium text-level-warning" style={{ top: `${p.yWarn}%` }}>{limits.warn} ppm warning</span>
+        <span className="pointer-events-none absolute right-1 -translate-y-full px-1 text-base font-medium text-muted" style={{ top: `${p.yDanger}%` }}>{limits.danger} ppm danger</span>
+        <span className="pointer-events-none absolute right-1 -translate-y-full px-1 text-base font-medium text-level-warning" style={{ top: `${p.yWarn}%` }}>{limits.warn} ppm warning</span>
       </div>
-      <p className="mt-2 flex justify-between text-sm text-dim"><span>{mins} min ago</span><span>now</span></p>
-      {unreliable && <p role="status" className="mt-1 text-base font-semibold">CO unreliable: no new points on the line</p>}
+      <p className="mt-2 flex justify-between text-base text-muted"><span>{mins} min ago</span><span>now</span></p>
+      {unreliable && <p role="status" className="mt-1 text-lg font-semibold">CO unreliable: no new points on the line</p>}
     </section>
   );
 }

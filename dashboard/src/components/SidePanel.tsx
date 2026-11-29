@@ -18,9 +18,9 @@ export default function SidePanel({ node, now, detail, k, advisory, children, em
   const list = (
     <dl className={cn('m-0', embedded ? 'grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line md:grid-cols-3' : 'space-y-1.5')}>
       {rows.slice(0, -1).map((r) => (
-        <div key={r.id} data-testid={`row-${r.id}`} data-tone={r.tone} className={cn('bg-surface-2', embedded ? 'flex min-h-[4.75rem] flex-col gap-1.5 px-5 py-4' : 'flex flex-wrap items-baseline justify-between gap-x-3 rounded-xl px-4 py-3')}>
-          <dt className="text-sm font-medium text-dim">{r.label}</dt>
-          <dd className={cn('m-0 text-[15px] font-semibold text-fg', r.tone === 'grey' && 'text-dim text-base font-semibold', r.tone === 'warning' && 'underline decoration-2', r.tone === 'danger' && 'text-red-400')}>
+        <div key={r.id} data-testid={`row-${r.id}`} data-tone={r.tone} className={cn('bg-surface-2', embedded ? 'flex min-h-[5.75rem] flex-col gap-1.5 px-5 py-4' : 'flex flex-wrap items-baseline justify-between gap-x-3 rounded-xl px-4 py-3')}>
+          <dt className="text-base font-medium text-muted">{r.label}</dt>
+          <dd className={cn('m-0 text-xl font-semibold text-fg', r.tone === 'grey' && 'text-muted text-lg font-semibold', r.tone === 'warning' && 'underline decoration-2', r.tone === 'danger' && 'text-red-400')}>
             <span aria-hidden="true">{r.tone === 'grey' ? '? ' : r.tone === 'warning' ? '▲ ' : r.tone === 'danger' ? '✖ ' : ''}</span>{r.text}
           </dd>
         </div>
@@ -32,14 +32,14 @@ export default function SidePanel({ node, now, detail, k, advisory, children, em
   );
   const more = (
     <>
-      <details data-testid={`row-${last.id}`}><summary className="min-h-11 cursor-pointer text-base font-semibold">{last.label}</summary><p className="m-0 text-base">{last.text}</p></details>
-      {adv && <p data-testid="advisory-line" className={cn('m-0 text-base', adv.grey && 'text-dim')}>{adv.text} <span className="font-semibold">({adv.mark})</span></p>}
+      <details data-testid={`row-${last.id}`}><summary className="min-h-11 cursor-pointer text-lg font-semibold">{last.label}</summary><p className="m-0 text-lg">{last.text}</p></details>
+      {adv && <p data-testid="advisory-line" className={cn('m-0 text-lg', adv.grey && 'text-muted')}>{adv.text} <span className="font-semibold">({adv.mark})</span></p>}
     </>
   );
   const chart = <div data-testid="chart-slot">{children}</div>;
   return (
     <aside aria-label="Readings" data-testid="side" className={cn(embedded ? 'space-y-4 border-t border-line pt-5' : 'panel space-y-3 rounded-card border border-line p-4 sm:p-5')}>
-      <h2 className="m-0 text-sm font-semibold text-dim"><span className="sr-only">{node.alias} readings</span><span aria-hidden="true">Readings</span></h2>
+      <h2 className="m-0 text-lg font-semibold text-muted"><span className="sr-only">{node.alias} readings</span><span aria-hidden="true">Readings</span></h2>
       {embedded
         ? <div className="space-y-4">{list}{more}{chart}</div>
         : <>{list}{more}{chart}</>}

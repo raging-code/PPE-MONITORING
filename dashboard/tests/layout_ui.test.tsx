@@ -91,7 +91,7 @@ describe('layout (part 29.7): one page scroll, system problems in the Alerts tab
   });
   it('the tray is in the Alerts tab and holds danger cards first', () => {
     load({ open_alerts: [alertBody(1, 'heat', 'WARNING', 1), alertBody(2, 'man_down', 'DANGER', 2)] }, [node(1, 'WARNING'), node(2, 'DANGER')]); render(<LiveScreen />);
-    const tray = screen.getByTestId('tray'); expect(screen.getByTestId('panel-alerts').contains(tray)).toBe(true); expect(screen.getByTestId('panel-dashboard').contains(tray)).toBe(false);
+    const tray = screen.getByTestId('tray'); expect(screen.getByTestId('panel-alerts').contains(tray)).toBe(true); expect(screen.getByTestId('panel-jacket').contains(tray)).toBe(false);
     const cards = tray.querySelectorAll('[data-kind="responder"]'); expect(cards).toHaveLength(2);
     expect(cards[0].textContent).toContain('DANGER'); expect(cards[1].textContent).toContain('WARNING'); // the danger card is first although the warning was raised first
     expect(screen.getByRole('main').contains(tray)).toBe(true);

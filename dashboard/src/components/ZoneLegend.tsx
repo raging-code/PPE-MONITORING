@@ -15,17 +15,17 @@ export interface LegendProps { zones: ZoneState[]; focus: ZoneId | null; onFocus
 
 export function ZoneInfo({ zone, onClose }: { zone: ZoneState; onClose: () => void }) {
   return (
-    <section aria-label={`${zone.label} details`} data-testid="zone-info" data-tone={zone.tone} className="rounded-2xl border border-line bg-canvas/90 p-3 shadow-lg backdrop-blur xl:w-72">
+    <section aria-label={`${zone.label} details`} data-testid="zone-info" data-tone={zone.tone} className="rounded-2xl border border-line bg-canvas/90 p-3 shadow-lg backdrop-blur xl:w-80">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h2 className="m-0 text-base font-bold">{zone.label}</h2>
-          <p className={cn('m-0 mt-1 inline-block rounded-lg border px-2 py-0.5 text-sm font-bold', BOX[zone.tone])}><span aria-hidden="true">{zone.icon} </span>{zone.word}</p>
+          <h2 className="m-0 text-lg font-bold">{zone.label}</h2>
+          <p className={cn('m-0 mt-1 inline-block rounded-lg border px-2 py-0.5 text-base font-bold', BOX[zone.tone])}><span aria-hidden="true">{zone.icon} </span>{zone.word}</p>
         </div>
         <button type="button" onClick={onClose} aria-label="Close details" className="min-h-11 min-w-11 shrink-0 rounded-lg border border-line bg-surface-2 text-base font-semibold text-fg"><span aria-hidden="true">✕</span></button>
       </div>
       <ul className="m-0 mt-2 grid list-none gap-1 p-0">
         {zone.parts.map((p) => (
-          <li key={p.id} data-testid={`part-${p.id}`} data-tone={p.tone} className={cn('flex items-baseline justify-between gap-3 rounded-lg border px-2.5 py-1.5 text-sm', BOX[p.tone])}>
+          <li key={p.id} data-testid={`part-${p.id}`} data-tone={p.tone} className={cn('flex items-baseline justify-between gap-3 rounded-lg border px-2.5 py-1.5 text-base', BOX[p.tone])}>
             <span className="font-semibold">{p.label}</span>
             <span className="text-right font-bold"><span aria-hidden="true">{ZONE_LOOK[p.tone].icon} </span>{p.word}</span>
           </li>

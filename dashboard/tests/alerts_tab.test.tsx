@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Requirements: REQ-UI-001, REQ-UI-003, REQ-UI-008
-// Part 29.7: the Dashboard and Alerts tabs, the strip with the worst open item, and Sessions and Settings as pop-ups outside the header.
-// jsdom has no CSS, so "hidden" is checked as the class that hides the inactive tab.
+// Alerts column: no Dashboard/Alerts tabs and no red strip at the top. The open alerts and system problems sit in a column beside the jacket card.
+// Sessions and Settings are still pop-ups outside the header.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act, within, waitFor } from '@testing-library/react';
 import Shell from '../src/components/Shell.tsx';
@@ -27,53 +27,36 @@ const okHost = (async (url: string) => (/^\/api\/(sessions|firefighters)/.test(S
 beforeEach(() => { window.sessionStorage.clear(); window.sessionStorage.setItem('ppe_token', 't'); wdStore.setState({ noData: false, sirenOn: false }); uiStore.setState({ selected: null, minimized: {}, dismissed: {}, tab: 'dashboard' }); });
 afterEach(cleanup);
 
-describe('the Dashboard and Alerts tabs', () => {
-  it('open on Dashboard; the Alerts panel is the hidden one, and each tab names its panel', () => {
-    load(); render(<LiveScreen />);
-    const dash = screen.getByRole('tab', { name: 'Dashboard' }), al = screen.getByRole('tab', { name: 'Alerts' });
-    expect(dash.getAttribute('aria-selected')).toBe('true'); expect(al.getAttribute('aria-selected')).toBe('false');
-    expect(dash.getAttribute('aria-controls')).toBe('panel-dashboard'); expect(al.getAttribute('aria-controls')).toBe('panel-alerts');
-    expect(screen.getByTestId('panel-alerts').className).toMatch(/\bhidden\b/); expect(screen.getByTestId('panel-dashboard').className).not.toMatch(/\bhidden\b/);
-    expect(screen.getByTestId('panel-dashboard').contains(screen.getByTestId('grid'))).toBe(true);
-  });
-  it('pressing Alerts swaps the panels, and the arrow keys move between the tabs', () => {
-    load(); render(<LiveScreen />);
-    fireEvent.click(screen.getByRole('tab', { name: 'Alerts' }));
-    expect(screen.getByTestId('panel-dashboard').className).toMatch(/\bhidden\b/); expect(screen.getByTestId('panel-alerts').className).not.toMatch(/\bhidden\b/); expect(uiStore.getState().tab).toBe('alerts');
-    fireEvent.keyDown(screen.getByRole('tab', { name: 'Alerts' }), { key: 'ArrowLeft' }); expect(uiStore.getState().tab).toBe('dashboard');
-    fireEvent.keyDown(screen.getByRole('tab', { name: 'Dashboard' }), { key: 'ArrowRight' }); expect(uiStore.getState().tab).toBe('alerts');
-  });
-  it('with nothing open there is no strip and no count, and the Alerts tab says all is clear', () => {
-    load(); render(<LiveScreen />);
+describe('the alerts column beside the jacket card', () => {
+  it('there are no tabs and no strip at the top', () => {
+    load({ open_alerts: [alertBody(2, 'man_down', 'DANGER', 2)] }, [node(1), node(2, 'DANGER')]); render(<LiveScreen />);
+    expect(screen.queryByRole('tablist')).toBeNull(); expect(screen.queryByRole('tab')).toBeNull();
     expect(screen.queryByTestId('alert-strip')).toBeNull(); expect(screen.queryByTestId('alerts-count')).toBeNull();
+  });
+  it('the column sits in the same row as the jacket card, never inside it', () => {
+    load(); render(<LiveScreen />);
+    const col = screen.getByTestId('panel-alerts'), jacket = screen.getByTestId('panel-jacket');
+    expect(col.parentElement).toBe(jacket.parentElement); expect(col.parentElement!.className).toContain('xl:grid-cols-');
+    expect(jacket.contains(screen.getByTestId('grid'))).toBe(true); expect(jacket.contains(col)).toBe(false); expect(col.className).not.toMatch(/\bhidden\b/);
+  });
+  it('with nothing open the column says all is clear', () => {
+    load(); render(<LiveScreen />);
     expect(within(screen.getByTestId('panel-alerts')).getByTestId('alerts-clear').textContent).toContain('No open alerts or system problems');
   });
-  it('a danger alert shows a red strip with icon and word, a count on the tab, and the card in the Alerts tab', () => {
+  it('a danger alert puts its card in the column, with its icon and word', () => {
     load({ open_alerts: [alertBody(2, 'man_down', 'DANGER', 2)] }, [node(1), node(2, 'DANGER')]); render(<LiveScreen />);
-    const strip = screen.getByTestId('alert-strip');
-    expect(strip.getAttribute('data-level')).toBe('DANGER'); expect(strip.className).toContain('bg-level-danger'); expect(strip.textContent).toContain('✖'); expect(strip.textContent).toContain('DANGER:');
-    expect(screen.getByTestId('alerts-count').textContent).toContain('1');
-    expect(screen.getByTestId('panel-alerts').contains(screen.getByTestId('card-n2'))).toBe(true); expect(screen.queryByTestId('alerts-clear')).toBeNull();
+    const card = screen.getByTestId('card-n2'); expect(screen.getByTestId('panel-alerts').contains(card)).toBe(true); expect(card.textContent).toContain('DANGER'); expect(card.textContent).toContain('✖');
+    expect(screen.queryByTestId('alerts-clear')).toBeNull();
   });
-  it('the strip is a button that opens the Alerts tab', () => {
-    load({ open_alerts: [alertBody(2, 'man_down', 'DANGER', 2)] }, [node(1), node(2, 'DANGER')]); render(<LiveScreen />);
-    fireEvent.click(screen.getByTestId('alert-strip')); expect(uiStore.getState().tab).toBe('alerts'); expect(screen.getByTestId('panel-alerts').className).not.toMatch(/\bhidden\b/);
-  });
-  it('the worst item is on the strip and the rest are counted; a warning alone is yellow', () => {
-    load({ open_alerts: [alertBody(1, 'heat', 'WARNING', 1), alertBody(2, 'man_down', 'DANGER', 2)] }, [node(1, 'WARNING'), node(2, 'DANGER')]); const r = render(<LiveScreen />);
-    expect(screen.getByTestId('alert-strip').getAttribute('data-level')).toBe('DANGER'); expect(screen.getByTestId('alert-strip').textContent).toContain('+1 more'); expect(screen.getByTestId('alerts-count').textContent).toContain('2');
-    cleanup(); r.unmount(); load({ open_alerts: [alertBody(1, 'heat', 'WARNING', 1)] }, [node(1, 'WARNING'), node(2)]); render(<LiveScreen />);
-    const s = screen.getByTestId('alert-strip'); expect(s.className).toContain('bg-level-warning'); expect(s.textContent).toContain('▲'); expect(s.textContent).toContain('WARNING:');
-  });
-  it('BASE OFFLINE is on the strip and, in full, in the Alerts tab; an information notice is counted but gets no strip', () => {
+  it('BASE OFFLINE is listed in full in the column, and so is an information notice', () => {
     load({ banners: { ...BAN, base_offline: true } }); const r = render(<LiveScreen />);
-    expect(screen.getByTestId('alert-strip').textContent).toContain('BASE OFFLINE'); expect(screen.getByTestId('panel-alerts').contains(screen.getByTestId('banner-base_offline'))).toBe(true);
+    expect(screen.getByTestId('panel-alerts').contains(screen.getByTestId('banner-base_offline'))).toBe(true); expect(screen.getByTestId('banner-base_offline').textContent).toContain('BASE OFFLINE');
     cleanup(); r.unmount(); load({ banners: { ...BAN, host_gap: { gap_s: 2, reason: null } } }); render(<LiveScreen />);
-    expect(screen.queryByTestId('alert-strip')).toBeNull(); expect(screen.getByTestId('alerts-count').textContent).toContain('1'); expect(screen.getByTestId('banner-host_gap')).toBeTruthy();
+    expect(screen.getByTestId('panel-alerts').contains(screen.getByTestId('banner-host_gap'))).toBe(true); expect(screen.queryByTestId('alerts-clear')).toBeNull();
   });
-  it('under the red NO LIVE DATA screen there is no strip and no banner', () => {
+  it('under the red NO LIVE DATA screen there is no banner', () => {
     load({ banners: { ...BAN, base_offline: true } }); act(() => wdStore.setState({ noData: true, sirenOn: true })); render(<LiveScreen />);
-    expect(screen.queryByTestId('alert-strip')).toBeNull(); expect(screen.queryByTestId('banner-base_offline')).toBeNull();
+    expect(screen.queryByTestId('banner-base_offline')).toBeNull();
   });
 });
 

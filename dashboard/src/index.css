@@ -21,6 +21,7 @@
   --color-line: #1d2025;
   --color-fg: #f3f4f6;
   --color-dim: #82899a;
+  --color-muted: #aeb6c6; /* brighter grey for the small labels of the jacket card and the bars: easy to read from a metre away */
   --color-accent: #8fb8ff;
 }
 

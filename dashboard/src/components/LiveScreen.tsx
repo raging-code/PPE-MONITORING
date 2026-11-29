@@ -4,7 +4,6 @@ import { ackTargets, overlayAcks, pendingIds, pruneAcks } from '../alerts/ack.ts
 import { badgesFor, trayOrder } from '../alerts/rules.ts';
 import { buildCards, isFlashing, type Card } from '../alerts/group.ts';
 import { limitsOf } from '../alerts/readings.ts';
-import { cn } from '../lib/utils.ts';
 import { useLive } from '../store/live.ts';
 import { useWd } from '../store/watchdog.ts'; // part 29.7: no banners or strip under the red NO LIVE DATA screen
 import { dismissAlerts, minimizeCard, selectNode, useUi } from '../store/ui.ts';
@@ -12,7 +11,7 @@ import { acksStore, defaultActions, useAcks, type Actions } from '../store/actio
 import AlertCard from './AlertCard.tsx';
 import JacketView, { Boundary } from './JacketView.tsx';
 import SystemBanners from './SystemBanners.tsx'; // part 29.7: the system problems now sit in the Alerts tab
-import { AlertStrip, TabBar, useAlertSummary } from './AlertStrip.tsx';
+import { useAlertSummary } from './AlertStrip.tsx'; // the Alerts tab and the strip at the top are gone: the alerts sit in a column beside the jacket card
 import CoChart from './CoChart.tsx';
 import Chips from './Chips.tsx';
 import SidePanel from './SidePanel.tsx';
@@ -22,7 +21,6 @@ import { limitsFrom } from '../alerts/trend.ts';
 import CardActions from './CardActions.tsx';
 import type { GridProps } from './ComponentGrid.tsx';
 import NodeCard from './NodeCard.tsx'; // P22c-3: the never-heard card
-import NotConnectedCard from './NotConnectedCard.tsx';
 import { useWearers } from '../store/wearers.ts'; // S8-2b: the alias of the firefighter on each jacket
 
 // Node cards, chips of minimized alerts and the tray. Part 29.7: two tabs under one page scroll. Dashboard holds the responders, the jacket with its readings and the event log.
@@ -31,7 +29,7 @@ import { useWearers } from '../store/wearers.ts'; // S8-2b: the alias of the fir
 // Nothing here scrolls on its own: the page is the only scroll area. The chips render in the top strip when the Shell asks for it (chipsInStrip); on their own, LiveScreen keeps them above the main area.
 export default function LiveScreen({ actions = defaultActions, grid, chipsInStrip = false, fetchFn, saveDeps }: { actions?: Actions; grid?: ComponentType<GridProps>; chipsInStrip?: boolean; fetchFn?: typeof fetch; saveDeps?: SaveDeps }) {
   const alerts = useLive((s) => s.alerts), nodes = useLive((s) => s.nodes), roster = useLive((s) => s.roster), now = useLive((s) => s.lastSrvTs), episodes = useLive((s) => s.episodes), acks = useAcks((s) => s.acks), consts = useLive((s) => s.constants);
-  const wearers = useWearers((s) => s.byNode), monitoring = useLive((s) => s.monitoringActive), selected = useUi((s) => s.selected), minimized = useUi((s) => s.minimized), dismissed = useUi((s) => s.dismissed);
+  const wearers = useWearers((s) => s.byNode), selected = useUi((s) => s.selected), minimized = useUi((s) => s.minimized), dismissed = useUi((s) => s.dismissed);
   const list = useMemo(() => overlayAcks(Object.values(alerts), acks), [alerts, acks]);
   const pending = useMemo(() => pendingIds(acks), [acks]);
   useEffect(() => { const next = pruneAcks(acksStore.getState().acks, alerts); if (next !== acksStore.getState().acks) acksStore.setState({ acks: next }); }, [alerts, acks]);
@@ -39,8 +37,9 @@ export default function LiveScreen({ actions = defaultActions, grid, chipsInStri
   const current = selected ?? roster[0]?.node_id ?? null;
   const coHistory = useLive((s) => s.coHistory), limits = useMemo(() => limitsFrom(consts), [consts]), rl = useMemo(() => limitsOf(consts), [consts]);
   const detail = useLive((s) => s.detail), advisories = useLive((s) => s.advisories);
-  const noData = useWd((s) => s.noData), tab = useUi((s) => s.tab), sum = useAlertSummary();
+  const noData = useWd((s) => s.noData), sum = useAlertSummary();
   const flashing = new Set(view.cards.filter(isFlashing).map((c) => c.node_id));
+  const online = roster.filter((r) => r.active && nodes[r.node_id] && nodes[r.node_id].last_rx_ts !== null); // a never-heard jacket has no row of its own: the jacket card says Not connected
   const isMin = (c: Card) => minimized[c.key] === c.sig;
   const visible = [...view.cards, ...view.slim].filter((c) => !isMin(c)).length; // an empty tray takes no space
   const show = (c: Card, dismissIds?: number[]) => (
@@ -49,48 +48,50 @@ export default function LiveScreen({ actions = defaultActions, grid, chipsInStri
   );
   return (
     <div className="flex flex-1 flex-col" data-testid="live">
-      {!noData && <AlertStrip />}
       {!chipsInStrip && <Chips />}
       <main className="flex-1 p-4 lg:p-6">
       <div className="mx-auto w-full max-w-[1680px] space-y-5">
-      <TabBar count={sum.count} level={sum.level} />
-      <div role="tabpanel" id="panel-dashboard" aria-labelledby="tab-dashboard" data-testid="panel-dashboard" className={cn('space-y-5', tab !== 'dashboard' && 'hidden')}>
       {roster.some((r) => r.active) ? (
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {roster.filter((r) => r.active).map((r) => nodes[r.node_id] && nodes[r.node_id].last_rx_ts !== null
-            ? <NodeCard key={r.node_id} node={nodes[r.node_id]} badges={badgesFor(list, r.node_id)} flashing={flashing.has(r.node_id)} selected={current === r.node_id} onSelect={selectNode} now={now} wearer={wearers[r.node_id] ?? null} />
-            : <NotConnectedCard key={r.node_id} alias={r.alias} notReady={!monitoring} wearer={wearers[r.node_id] ?? null} />)}
-        </div>
+        online.length > 0 && (
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {online.map((r) => <NodeCard key={r.node_id} node={nodes[r.node_id]} badges={badgesFor(list, r.node_id)} flashing={flashing.has(r.node_id)} selected={current === r.node_id} onSelect={selectNode} now={now} wearer={wearers[r.node_id] ?? null} />)}
+          </div>
+        )
       ) : <p className="text-xl font-semibold text-stale-text">No responders on the roster</p>}
-      {current !== null && nodes[current] && (
-        <JacketView grid={grid} node={nodes[current]} alerts={list}
-          limits={{ bat_warn_pct: Number(consts.bat_warn_pct ?? CONSTANTS.bat_warn_pct), co_clamp_max_ppm: Number(consts.co_clamp_max_ppm ?? CONSTANTS.co_clamp_max_ppm) }}>
-          {/* Part 29.6: the readings sit inside the jacket card, under the 3D stage, instead of in a column beside it. */}
-          <Boundary key={current} text="Readings unavailable">
-            <SidePanel embedded node={nodes[current]} now={now} detail={detail[current]} advisory={advisories[current]} k={rl}>
-              <Boundary key={current} text="Chart unavailable">
-                <CoChart alias={nodes[current].alias} history={coHistory[current]} now={now ?? 0} limits={limits} unreliable={nodes[current].co_validity === 'UNRELIABLE'} />
+      {/* The jacket card (3D model and Readings) on the left, the alerts in a column on its right. Under xl the column drops below the card. */}
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
+        <div data-testid="panel-jacket" className="min-w-0 space-y-5">
+          {current !== null && nodes[current] && (
+            <JacketView grid={grid} node={nodes[current]} alerts={list}
+              limits={{ bat_warn_pct: Number(consts.bat_warn_pct ?? CONSTANTS.bat_warn_pct), co_clamp_max_ppm: Number(consts.co_clamp_max_ppm ?? CONSTANTS.co_clamp_max_ppm) }}>
+              {/* Part 29.6: the readings sit inside the jacket card, under the 3D stage, instead of in a column beside it. */}
+              <Boundary key={current} text="Readings unavailable">
+                <SidePanel embedded node={nodes[current]} now={now} detail={detail[current]} advisory={advisories[current]} k={rl}>
+                  <Boundary key={current} text="Chart unavailable">
+                    <CoChart alias={nodes[current].alias} history={coHistory[current]} now={now ?? 0} limits={limits} unreliable={nodes[current].co_validity === 'UNRELIABLE'} />
+                  </Boundary>
+                </SidePanel>
               </Boundary>
-            </SidePanel>
-          </Boundary>
-        </JacketView>
-      )}
-      <Boundary text="Event log unavailable"><EventLog fetchFn={fetchFn} saveDeps={saveDeps} /></Boundary>
-      </div>
-      <div role="tabpanel" id="panel-alerts" aria-labelledby="tab-alerts" data-testid="panel-alerts" className={cn('space-y-5', tab !== 'alerts' && 'hidden')}>
-        {!noData && sum.banners > 0 && (
-          <section aria-label="System problems" className="space-y-2">
-            <h2 className="m-0 text-base font-bold text-dim">System problems</h2>
-            <div className="overflow-hidden rounded-2xl border border-line"><SystemBanners /></div>
+            </JacketView>
+          )}
+        </div>
+        <aside aria-label="Alerts and system problems" data-testid="panel-alerts" className="min-w-0 space-y-4">
+          <h2 className="m-0 text-xl font-bold text-fg">Alerts</h2>
+          {!noData && sum.banners > 0 && (
+            <section aria-label="System problems" className="space-y-2">
+              <h2 className="m-0 text-base font-bold text-muted">System problems</h2>
+              <div className="overflow-hidden rounded-2xl border border-line"><SystemBanners /></div>
+            </section>
+          )}
+          {visible > 0 && <h2 className="m-0 text-base font-bold text-muted">Open alerts</h2>}
+          <section aria-label="Alerts" data-testid="tray" className="space-y-4">
+            <div className="grid gap-4">{view.cards.filter((c) => !isMin(c)).map((c) => show(c))}</div>
+            <div className="grid gap-2">{view.slim.filter((c) => !isMin(c)).map((c) => show(c, c.lines.flatMap((l) => l.ids)))}</div>
           </section>
-        )}
-        {visible > 0 && <h2 className="m-0 text-base font-bold text-dim">Open alerts</h2>}
-        <section aria-label="Alerts" data-testid="tray" className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{view.cards.filter((c) => !isMin(c)).map((c) => show(c))}</div>
-          <div className="grid gap-2">{view.slim.filter((c) => !isMin(c)).map((c) => show(c, c.lines.flatMap((l) => l.ids)))}</div>
-        </section>
-        {sum.count === 0 && visible === 0 && <p data-testid="alerts-clear" className="m-0 rounded-2xl border border-line bg-surface p-6 text-center text-lg font-semibold"><span aria-hidden="true">✓ </span>No open alerts or system problems</p>}
+          {sum.count === 0 && visible === 0 && <p data-testid="alerts-clear" className="m-0 rounded-2xl border border-line bg-surface p-5 text-center text-lg font-semibold"><span aria-hidden="true">✓ </span>No open alerts or system problems</p>}
+        </aside>
       </div>
+      <Boundary text="Event log unavailable"><EventLog fetchFn={fetchFn} saveDeps={saveDeps} /></Boundary>
       </div>
       </main>
     </div>
