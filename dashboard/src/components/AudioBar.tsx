@@ -35,7 +35,7 @@ function MuteControl({ gate, muted, endsAt }: { gate: Gate; muted: boolean; ends
   return <button type="button" className={`${ghost} ml-auto`} onClick={() => setAsking(true)}>Mute alarms</button>;
 }
 
-// Sound and screen state (design 3.7, 3.9): Test sound and Start monitoring, Siren ON or SIREN OFF, which tab plays, the wake lock and the hidden-tab notice.
+// Sound and screen state (design 3.7, 3.9): Start monitoring, Siren ON or SIREN OFF, which tab plays, the wake lock and the hidden-tab notice.
 // before: a step shown ahead of the buttons while the siren is locked (the jacket check of ADR 0072); startBlocked keeps Start monitoring off until it is done.
 // S7-10: one compact row (state and buttons on the left, Mute on the right); the jacket check, notices and messages wrap onto rows of their own below it.
 export default function AudioBar({ gate, before, startBlocked }: { gate: Gate; before?: ReactNode; startBlocked?: boolean }) {
@@ -46,9 +46,7 @@ export default function AudioBar({ gate, before, startBlocked }: { gate: Gate; b
       {view === 'locked' && (
         <>
           <p className="flex items-center gap-2 font-semibold"><span aria-hidden="true" className="size-2.5 rounded-full bg-accent" />Browser siren off: click Start monitoring</p>
-          <button type="button" className={ghost} onClick={() => void gate.testSound()}>Test sound</button>
-          <button type="button" className={btn} disabled={!g.tested || !!startBlocked} onClick={() => void gate.startMonitoring()}>Start monitoring</button>
-          {!g.tested && <p className="text-muted">Play the test sound first.</p>}
+          <button type="button" className={btn} disabled={!!startBlocked} onClick={() => void gate.startMonitoring()}>Start monitoring</button>
           {startBlocked && <p className="text-muted">Confirm who wears the jackets first.</p>}
         </>
       )}

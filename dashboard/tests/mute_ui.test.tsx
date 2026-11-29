@@ -43,7 +43,6 @@ describe('Mute alarms', () => {
   });
   it('after Start monitoring: Yes, mute silences the page and the host, shows the time left and Unmute; Unmute brings both back', async () => {
     const { gate, host, posts } = mkGate(); render(<Shell {...deps()} gate={gate} />);
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Test sound' })); });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Start monitoring' })); });
     await waitFor(() => expect(screen.queryByText('Siren ON')).not.toBeNull());
     expect(audioStore.getState().unlocked).toBe(true);
@@ -57,7 +56,6 @@ describe('Mute alarms', () => {
   it('a mute pressed before Start monitoring is kept: the siren starts muted', async () => {
     const { gate } = mkGate(); render(<Shell {...deps()} gate={gate} />);
     await pressMute();
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Test sound' })); });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Start monitoring' })); });
     await waitFor(() => expect(screen.queryByText(/Alarms muted/)).not.toBeNull());
     expect(audioStore.getState().unlocked).toBe(false); expect(screen.queryByText('Siren ON')).toBeNull();

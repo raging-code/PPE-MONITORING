@@ -23,7 +23,7 @@ export interface ShellProps {
   bridge: Pick<Bridge, 'init'>;
   silence?: () => void; // Silence 60 s of the NO LIVE DATA siren, sent to the worker
   fetchFn?: typeof fetch;
-  gate?: Gate; // Test sound and Start monitoring (P22c-2)
+  gate?: Gate; // Start monitoring (P22c-2, ADR 0083)
 }
 
 // True once active has been true for ms without a break.

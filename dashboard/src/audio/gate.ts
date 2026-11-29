@@ -1,5 +1,5 @@
-// Test sound and Start monitoring gate (design 3.7, 3.9, 3.12). Browser audio needs a user gesture, so the page offers Test sound first
-// and Start monitoring only after the test tone played. Start monitoring unlocks the siren, takes the audio-owner Web Lock and the
+// Start monitoring gate (design 3.7, 3.9, 3.12; ADR 0083). Browser audio needs a user gesture, so the audio engine is created inside the Start monitoring click
+// (there is no separate Test sound step any more) and one short beep plays as it starts. Start monitoring unlocks the siren, takes the audio-owner Web Lock and the
 // screen wake lock. The host alarm never depends on any of this. Every outside thing is a port, so the logic is tested without a browser.
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import { getHostMute, postHostMute, postSessionStart, type ActionResult, type Api, type HostMuteBody } from '../api/actions.ts';
@@ -24,8 +24,8 @@ export interface GatePorts {
 
 // owner: none = not asked yet, me = this tab plays, other = another tab plays, lost = the owner closed and this tab may take over by a click
 export type Owner = 'none' | 'me' | 'other' | 'lost';
-export interface GateState { tested: boolean; started: boolean; owner: Owner; running: boolean; wakeLost: boolean; hiddenReturn: boolean; msg: string | null; muted: boolean; hostMuted: boolean; muteEndsAt: number | null; muteMsg: string | null }
-export const gateStore = createStore<GateState>(() => ({ tested: false, started: false, owner: 'none', running: false, wakeLost: false, hiddenReturn: false, msg: null, muted: false, hostMuted: false, muteEndsAt: null, muteMsg: null }));
+export interface GateState { started: boolean; owner: Owner; running: boolean; wakeLost: boolean; hiddenReturn: boolean; msg: string | null; muted: boolean; hostMuted: boolean; muteEndsAt: number | null; muteMsg: string | null }
+export const gateStore = createStore<GateState>(() => ({ started: false, owner: 'none', running: false, wakeLost: false, hiddenReturn: false, msg: null, muted: false, hostMuted: false, muteEndsAt: null, muteMsg: null }));
 
 // S7-9 (ADR 0079): 'muted' is shown only once the siren would otherwise be on, so a quiet screen before Start monitoring never says "Muted".
 export type SirenView = 'locked' | 'on' | 'off' | 'other' | 'muted';
@@ -81,6 +81,18 @@ export function createGate(p: GatePorts, o: { store?: StoreApi<GateState>; audio
       set({ wakeLost: false });
     } catch { set({ wakeLost: true }); }
   };
+  // The audio engine is made inside a click (Start monitoring or SIREN OFF), before the first await, so the browser counts it as a user gesture.
+  // A browser with no audio engine leaves ctx empty: the bar then shows SIREN OFF and the next click tries again.
+  const ensureCtx = () => { if (!ctx) { try { ctx = p.makeCtx(); } catch { /* no audio here: SIREN OFF shows */ } } };
+  // The start beep: the old test tone, played once so the operator hears that the speakers and the volume work. A courtesy only: it never blocks the start.
+  const beep = () => {
+    try {
+      if (!ctx) return;
+      const rate = ctx.sampleRate, n = Math.round(rate * TEST_TONE_S), buf = ctx.createBuffer(1, n, rate), d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = 0.3 * Math.sin((2 * Math.PI * TEST_TONE_HZ * i) / rate);
+      const src = ctx.createBufferSource(); src.buffer = buf; src.loop = false; src.connect(ctx.destination); src.start();
+    } catch { /* silent */ }
+  };
   p.visibility?.onChange(() => {
     if (p.visibility?.hidden()) { wasHidden = true; return; }
     if (wasHidden) set({ hiddenReturn: true }); // 3.7: shown on return, whatever the length
@@ -90,26 +102,19 @@ export function createGate(p: GatePorts, o: { store?: StoreApi<GateState>; audio
   });
   const api = {
     store,
-    async testSound(): Promise<void> {
-      try {
-        if (!ctx) ctx = p.makeCtx();
-        await ctx.resume?.();
-        const rate = ctx.sampleRate, n = Math.round(rate * TEST_TONE_S), buf = ctx.createBuffer(1, n, rate), d = buf.getChannelData(0);
-        for (let i = 0; i < n; i++) d[i] = 0.3 * Math.sin((2 * Math.PI * TEST_TONE_HZ * i) / rate);
-        const s = ctx.createBufferSource(); s.buffer = buf; s.loop = false; s.connect(ctx.destination); s.start();
-        set({ tested: true, msg: null }); sync();
-      } catch { set({ msg: 'This browser blocked the test sound. Click Test sound again.' }); }
-    },
-    // Unlock first, tell the host second: the browser siren is for the day the host is dead, so it must not wait for the host.
-    async startMonitoring(): Promise<'needs_test' | 'busy' | ActionResult<unknown>['kind']> {
-      if (!store.getState().tested || !ctx) return 'needs_test';
+    // Start monitoring is one click: no Test sound first (ADR 0083). Unlock first, tell the host second: the browser siren is for the day the host is dead, so it must not wait for the host.
+    // The beep plays once, when this tab first takes the siren, and not while muted.
+    async startMonitoring(): Promise<'busy' | ActionResult<unknown>['kind']> {
       if (starting) return 'busy';
       starting = true;
       try {
         set({ started: true, msg: null });
-        try { await ctx.resume?.(); } catch { /* sync() shows SIREN OFF */ }
-        if (store.getState().owner !== 'me') set({ owner: await takeLock() });
+        ensureCtx();
+        try { await ctx?.resume?.(); } catch { /* sync() shows SIREN OFF */ }
+        const had = store.getState().owner === 'me';
+        if (!had) set({ owner: await takeLock() });
         sync();
+        if (!had && store.getState().owner === 'me' && !store.getState().muted) beep();
         void acquireWake();
         const r = await postSessionStart(p.api);
         set({ msg: startMsg(r) });
@@ -118,6 +123,7 @@ export function createGate(p: GatePorts, o: { store?: StoreApi<GateState>; audio
     },
     // The SIREN OFF click: resume the audio clock and, if the old owner closed, take the siren over.
     async enable(): Promise<void> {
+      ensureCtx();
       try { await ctx?.resume?.(); } catch { /* still off */ }
       if (store.getState().owner === 'lost') set({ owner: 'me' });
       sync();

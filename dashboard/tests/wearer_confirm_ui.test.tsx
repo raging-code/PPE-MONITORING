@@ -45,12 +45,11 @@ const live = () => liveStore.setState(apply(initialState('CONNECTING'), snapshot
 beforeEach(() => { window.sessionStorage.clear(); window.sessionStorage.setItem('ppe_token', 't'); wdStore.setState({ noData: false, sirenOn: false }); audioStore.setState({ unlocked: false, ctx: null }); gateStore.setState(gateStore.getInitialState()); resetWearers(); });
 afterEach(cleanup);
 const startBtn = () => screen.getByRole('button', { name: 'Start monitoring' }) as HTMLButtonElement;
-const testSound = async () => act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Test sound' })); });
 
 describe('the jacket check before Start monitoring', () => {
   it('keeps Start monitoring off until the wearers are confirmed, shows aliases only, and sends no assign call when nothing changed', async () => {
     const h = host([ROW(1, 1), ROW(2, null)]); live(); setWearers([ROW(1, 1), ROW(2, null)]);
-    render(<Shell {...deps()} gate={mkGate(h.fetchFn)} fetchFn={h.fetchFn} />); await testSound();
+    render(<Shell {...deps()} gate={mkGate(h.fetchFn)} fetchFn={h.fetchFn} />);
     expect(startBlocked()).toBe(true); expect(screen.queryByText('Confirm who wears the jackets first.')).not.toBeNull();
     const group = screen.getByRole('group', { name: 'Who wears the jackets today' }); expect(group.textContent).not.toContain('Person 1');
     expect((within(group).getByLabelText('Firefighter for FF-01') as HTMLSelectElement).value).toBe('1');
@@ -61,7 +60,7 @@ describe('the jacket check before Start monitoring', () => {
   });
   it('a changed pick is sent as an assign call, then the list is read again and Start monitoring opens', async () => {
     const h = host([ROW(1, null), ROW(2, null)]); live(); setWearers([ROW(1, null), ROW(2, null)]);
-    render(<Shell {...deps()} gate={mkGate(h.fetchFn)} fetchFn={h.fetchFn} />); await testSound();
+    render(<Shell {...deps()} gate={mkGate(h.fetchFn)} fetchFn={h.fetchFn} />);
     fireEvent.change(screen.getByLabelText('Firefighter for FF-01'), { target: { value: '2' } });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Confirm who wears the jackets' })); });
     await waitFor(() => expect(startBtn().disabled).toBe(false));
@@ -70,21 +69,21 @@ describe('the jacket check before Start monitoring', () => {
   });
   it('a refused change shows a sentence, confirms nothing and keeps Start monitoring off', async () => {
     const h = host([ROW(1, null)], () => true); live(); setWearers([ROW(1, null)]);
-    render(<Shell {...deps()} gate={mkGate(h.fetchFn)} fetchFn={h.fetchFn} />); await testSound();
+    render(<Shell {...deps()} gate={mkGate(h.fetchFn)} fetchFn={h.fetchFn} />);
     fireEvent.change(screen.getByLabelText('Firefighter for FF-01'), { target: { value: '1' } });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Confirm who wears the jackets' })); });
     await waitFor(() => expect(screen.queryByText(/cannot be assigned/)).not.toBeNull()); expect(startBtn().disabled).toBe(true);
   });
   it('does not block when the host has no firefighters, and does not block when the list never arrived', async () => {
     live(); const h = host([]); setWearers([]);
-    const { unmount } = render(<Shell {...deps()} gate={mkGate(h.fetchFn)} fetchFn={h.fetchFn} />); await testSound();
+    const { unmount } = render(<Shell {...deps()} gate={mkGate(h.fetchFn)} fetchFn={h.fetchFn} />);
     expect(startBtn().disabled).toBe(false); expect(screen.queryByText(/No firefighters are set up/)).not.toBeNull(); unmount();
-    resetWearers(); gateStore.setState(gateStore.getInitialState()); render(<Shell {...deps()} gate={mkGate(h.fetchFn)} fetchFn={h.fetchFn} />); await testSound();
+    resetWearers(); gateStore.setState(gateStore.getInitialState()); render(<Shell {...deps()} gate={mkGate(h.fetchFn)} fetchFn={h.fetchFn} />);
     expect(startBtn().disabled).toBe(false); expect(screen.queryByRole('group', { name: 'Who wears the jackets today' })).toBeNull();
   });
   it('a change made elsewhere after the confirmation asks again', async () => {
     const h = host([ROW(1, 1)]); live(); setWearers([ROW(1, 1)]);
-    render(<Shell {...deps()} gate={mkGate(h.fetchFn)} fetchFn={h.fetchFn} />); await testSound();
+    render(<Shell {...deps()} gate={mkGate(h.fetchFn)} fetchFn={h.fetchFn} />);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Confirm who wears the jackets' })); }); await waitFor(() => expect(startBtn().disabled).toBe(false));
     act(() => setWearers([ROW(1, null)])); expect(startBtn().disabled).toBe(true); expect(screen.queryByRole('group', { name: 'Who wears the jackets today' })).not.toBeNull();
   });

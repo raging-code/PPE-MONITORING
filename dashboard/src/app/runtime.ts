@@ -19,7 +19,7 @@ export function getRuntime(): { controller: Controller; bridge: Bridge; gate: Ga
     const client = createWatchdogClient({ api });
     worker.onmessage = (e: MessageEvent) => { void client.handle(e.data); };
     bindSiren(createSiren(webAudioPort(() => audioStore.getState().ctx)), wdStore, audioStore);
-    // Start monitoring gate (3.7): Test sound, wake lock, audio-owner Web Lock, hidden-tab notice.
+    // Start monitoring gate (3.7): start beep, wake lock, audio-owner Web Lock, hidden-tab notice.
     const gate = createGate({
       api,
       makeCtx: () => new (window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)() as unknown as GateCtx,

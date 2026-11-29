@@ -8,7 +8,12 @@ import { getFirefighters, wearersOf, type FirefighterRow } from '../api/firefigh
 export interface Person { firefighter_id: number; alias: string; node_id: number | null }
 export interface WearerState { byNode: Record<number, string>; people: Person[] | null; confirmedSig: string | null }
 const START: WearerState = { byNode: {}, people: null, confirmedSig: null };
-export const wearerStore = createStore<WearerState>(() => START);
+// The confirmation is kept in sessionStorage so a reload does not ask again. It is the same string as confirmedSig, so a later change of who wears what still makes it lapse,
+// and a new browser session (the next shift) starts without it. Storage can be missing or refuse: then the confirmation lives in memory only, as before.
+export const CONFIRM_KEY = 'ppe-wearers-confirmed';
+const saved = (): string | null => { try { return typeof sessionStorage === 'undefined' ? null : sessionStorage.getItem(CONFIRM_KEY); } catch { return null; } };
+const keep = (sig: string | null): void => { try { if (typeof sessionStorage === 'undefined') return; if (sig === null) sessionStorage.removeItem(CONFIRM_KEY); else sessionStorage.setItem(CONFIRM_KEY, sig); } catch { /* memory only */ } };
+export const wearerStore = createStore<WearerState>(() => ({ ...START, confirmedSig: saved() }));
 export const useWearers = <T,>(pick: (s: WearerState) => T): T => useStore(wearerStore, pick);
 
 // Who is on which node, as one string: the person confirmed it, and a later change by anyone makes the string differ, so the confirmation lapses.
@@ -17,8 +22,8 @@ export const sigOf = (people: Person[]): string => people.filter((p) => p.node_i
 export const startBlocked = (s: WearerState): boolean => s.people !== null && s.people.length > 0 && s.confirmedSig !== sigOf(s.people);
 
 export const setWearers = (rows: FirefighterRow[]) => wearerStore.setState({ byNode: wearersOf(rows), people: rows.filter((r) => r.active).map((r) => ({ firefighter_id: r.firefighter_id, alias: r.alias, node_id: r.node_id })) });
-export const confirmWearers = () => wearerStore.setState((s) => ({ confirmedSig: s.people === null ? null : sigOf(s.people) }));
-export const resetWearers = () => wearerStore.setState(START);
+export const confirmWearers = () => wearerStore.setState((s) => { const sig = s.people === null ? null : sigOf(s.people); keep(sig); return { confirmedSig: sig }; });
+export const resetWearers = () => { keep(null); wearerStore.setState(START); };
 // A host that does not answer leaves the last list in place (the card keeps showing who was last known to wear it).
 export async function loadWearers(api: Api): Promise<FirefighterRow[] | null> {
   const r = await getFirefighters(api);

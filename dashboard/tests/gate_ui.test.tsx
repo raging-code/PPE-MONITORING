@@ -24,20 +24,18 @@ beforeEach(() => { window.sessionStorage.clear(); wdStore.setState({ noData: fal
 afterEach(cleanup);
 
 describe('AudioBar in the Shell', () => {
-  it('shows the siren-off line, keeps Start monitoring disabled until Test sound ran, then shows Siren ON', async () => {
+  it('shows the siren-off line and a Start monitoring button that works at once, with no Test sound step, then shows Siren ON', async () => {
     live(); const { gate, f } = mkGate(); render(<Shell {...deps()} gate={gate} />);
     expect(screen.queryByText('Browser siren off: click Start monitoring')).not.toBeNull();
-    const start = screen.getByRole('button', { name: 'Start monitoring' }) as HTMLButtonElement, test = screen.getByRole('button', { name: 'Test sound' });
-    expect(start.disabled).toBe(true); expect(start.className).toContain('min-h-11'); expect(test.className).toContain('min-h-11');
-    await act(async () => { fireEvent.click(test); });
-    expect(start.disabled).toBe(false);
+    const start = screen.getByRole('button', { name: 'Start monitoring' }) as HTMLButtonElement;
+    expect(start.disabled).toBe(false); expect(start.className).toContain('min-h-11');
+    expect(screen.queryByRole('button', { name: 'Test sound' })).toBeNull(); expect(screen.queryByText('Play the test sound first.')).toBeNull();
     await act(async () => { fireEvent.click(start); });
     await waitFor(() => expect(screen.queryByText('Siren ON')).not.toBeNull());
     expect(f.mock.calls.filter((c) => (c as unknown[])[0] === '/api/session/start')).toHaveLength(1); expect(screen.queryByRole('button', { name: 'Start monitoring' })).toBeNull();
   });
   it('shows Screen may sleep after a failed wake lock, and the hidden-tab notice with Dismiss', async () => {
     live(); const { gate } = mkGate(); render(<Shell {...deps()} gate={gate} />);
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Test sound' })); });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Start monitoring' })); });
     await waitFor(() => expect(screen.queryByText('Screen may sleep')).not.toBeNull());
     act(() => gateStore.setState({ hiddenReturn: true }));
@@ -47,7 +45,6 @@ describe('AudioBar in the Shell', () => {
   });
   it('shows SIREN OFF: click to enable when audio is suspended after Start monitoring', async () => {
     live(); const { gate } = mkGate(); render(<Shell {...deps()} gate={gate} />);
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Test sound' })); });
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Start monitoring' })); });
     act(() => gateStore.setState({ running: false }));
     expect(screen.getByRole('button', { name: 'SIREN OFF: click to enable' })).not.toBeNull();
@@ -57,12 +54,12 @@ describe('AudioBar in the Shell', () => {
     const { gate } = mkGate(); render(<Shell {...deps()} gate={gate} />);
     expect(screen.queryByText(/NO LIVE DATA: responders are NOT being monitored/)).not.toBeNull();
     expect(screen.getAllByText('Browser siren off: click Start monitoring')).toHaveLength(1);
-    expect(screen.queryByRole('button', { name: 'Test sound' })).not.toBeNull();
+    expect(screen.queryByRole('button', { name: 'Start monitoring' })).not.toBeNull(); expect(screen.queryByRole('button', { name: 'Test sound' })).toBeNull();
   });
   it('over the live screen only one set of controls shows while NO LIVE DATA covers it; Login shows none', () => {
     live(); const { gate } = mkGate(); render(<Shell {...deps()} gate={gate} />);
     act(() => wdStore.setState({ noData: true, sirenOn: true }));
-    expect(screen.getAllByRole('button', { name: 'Test sound' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Start monitoring' })).toHaveLength(1);
     cleanup(); liveStore.setState(initialState('LOGIN')); render(<Shell {...deps()} gate={gate} />);
     expect(screen.queryByTestId('audio-bar')).toBeNull();
   });
