@@ -35,7 +35,7 @@ function CoGauge({ node }: { node: GridProps['node'] }) {
 // The top line of the card (Obsidian design): who wears this jacket on the left, the link state on the right.
 function JacketHeader({ node }: { node: GridProps['node'] }) {
   const wearer = useWearers((s) => s.byNode[node.node_id]) ?? null, monitoring = useLive((s) => s.monitoringActive);
-  const status = node.last_rx_ts !== null ? 'Connected' : monitoring ? 'Not connected' : 'Not connected · Not ready';
+  const status = node.last_rx_ts !== null ? 'Connected' : monitoring ? 'Not connected' : 'Not connected & Not ready';
   return (
     <div data-testid="jacket-header" className="flex items-center justify-between gap-4 border-b border-line px-5 py-4 sm:px-7 sm:py-5">
       <div><p className="m-0 text-2xl font-bold tracking-tight text-fg">{node.alias}</p>{wearer && <p className="m-0 mt-1 text-lg text-muted">Worn by {wearer}</p>}</div>

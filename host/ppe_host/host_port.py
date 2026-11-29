@@ -91,7 +91,7 @@ class HostPort:
         return row, True
     def end_session(self, session_id, operator_id):
         """POST /api/session/end (design 3.8, 2.3, 2.11), run in a worker thread by the route. close_session('ENDED') is one atomic unit: the END_SHIFT audit row in the old session (its reason lists the open alerts, open episodes
-        and latched nodes), then ended_ts and end_kind='ENDED', then the new session with monitoring_active carried. Open alerts and episodes are not touched: same ids, no clone, no new chime.
+        and latched nodes), then ended_ts and end_kind='ENDED', then the new session with monitoring_active 0 (ADR 0085: Start monitoring is pressed again for the new shift). Open alerts and episodes are not touched: same ids, no clone, no new chime.
         Then the online backup (io/backup.py) and a BACKUP_OK or BACKUP_FAIL system row in the new session; with second_drive_dir set, the verified backup is copied there (P26-3, ADR 0040) with a second row whose detail starts
         'second drive: '; the full integrity_check of the live database follows (INTEGRITY_OK or INTEGRITY_FAIL, detail 'integrity_check at session end: ...'). backup_ok is False when the backup, its verification or the second copy
         failed (an integrity failure has its own row); the shift is closed anyway.
@@ -107,6 +107,7 @@ class HostPort:
             unit = self.ing.close_session('ENDED', operator_id, ses.end_shift_detail(self._q, latched), new)
             committed = self.writer.wait(unit, END_COMMIT_WAIT_MS)
             if unit.failed: self.ing.undo_end(old, new)
+            else: self.monitoring_active = False   # ADR 0085: the new session is not monitoring until Start monitoring; the next snapshot says so
         if unit.failed: raise ApiError(500, 'INTERNAL_ERROR', 'End shift was rolled back; the shift is still open')
         if not committed: raise ApiError(500, 'INTERNAL_ERROR', 'End shift is queued but has not committed yet; reload the page')   # the unit stays queued and commits when the disk answers
         now = self.ing.clock.wall_ms()

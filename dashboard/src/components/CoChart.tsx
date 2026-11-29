@@ -26,11 +26,11 @@ export default function CoChart({ alias, history, now, limits, unreliable }: CoC
     setHov(best);
   };
   return (
-    <section aria-label={`${alias} CO trend`} data-testid="co-chart" className="rounded-2xl border border-line bg-surface-2 px-6 py-5">
+    <section aria-label={`${alias} CO trend`} data-testid="co-chart" className="mt-8 border-t border-line pt-6">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h2 className="m-0 text-lg font-semibold text-muted"><span className="sr-only">{alias} </span>CO, last {mins} minutes</h2>
-          <p data-testid="co-now" className={p.last ? 'm-0 mt-1.5 text-[44px] font-bold leading-tight tracking-tight text-fg' : 'm-0 mt-2 text-xl font-semibold text-muted'}>{p.last ? `${p.last[1].toFixed(1)} ppm` : 'No CO readings yet'}</p>
+          <h2 className="sr-only">{alias} CO, last {mins} minutes</h2>
+          <p data-testid="co-now" className={p.last ? 'm-0 mt-1.5 text-[44px] font-bold leading-tight tracking-tight text-fg' : 'sr-only'}>{p.last ? `${p.last[1].toFixed(1)} ppm` : 'No CO readings yet'}</p>
         </div>
         {pts.length > 0 && (
           <p className="m-0 flex items-center gap-4 text-lg text-muted">
@@ -54,11 +54,11 @@ export default function CoChart({ alias, history, now, limits, unreliable }: CoC
             );
           })}
         </svg>
-        {end && <span aria-hidden="true" className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-accent bg-surface-2" style={{ left: `${end[0]}%`, top: `${end[1]}%` }} />}
+        {end && <span aria-hidden="true" className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-accent bg-surface" style={{ left: `${end[0]}%`, top: `${end[1]}%` }} />}
         {h && (
           <>
             <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 w-px bg-fg/20" style={{ left: `${hx}%` }} />
-            <span aria-hidden="true" className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-fg bg-surface-2" style={{ left: `${hx}%`, top: `${yOf(h[1])}%` }} />
+            <span aria-hidden="true" className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-fg bg-surface" style={{ left: `${hx}%`, top: `${yOf(h[1])}%` }} />
             <span aria-hidden="true" className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-lg border border-line bg-surface px-2.5 py-1 text-base font-semibold text-fg" style={{ left: `${Math.min(Math.max(hx, 14), 86)}%`, top: `${Math.max(yOf(h[1]) - 8, 0)}%` }}>{h[1].toFixed(1)} ppm · {ago === 0 ? 'now' : `${ago} min ago`}</span>
           </>
         )}

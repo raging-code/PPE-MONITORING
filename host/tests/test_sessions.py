@@ -68,7 +68,7 @@ def test_end_shift_leaves_the_open_alert_and_episode_alone_opens_the_next_sessio
     res = p.end_session(1, 1)
     assert (res.closed_session_id, res.new_session_id, res.backup_ok) == (1, 2, True) and ing.session_id == 2
     s = rows(c, 'SELECT session_id, ended_ts, end_kind, monitoring_active, mode, constants_hash FROM sessions ORDER BY session_id')
-    assert (s[0]['end_kind'], s[0]['ended_ts'] is not None, s[1]['end_kind'], s[1]['ended_ts'], s[1]['monitoring_active']) == ('ENDED', True, None, None, 1)   # monitoring_active is carried
+    assert (s[0]['end_kind'], s[0]['ended_ts'] is not None, s[1]['end_kind'], s[1]['ended_ts'], s[1]['monitoring_active']) == ('ENDED', True, None, None, 0)   # ADR 0085: monitoring_active is NOT carried, the next shift starts with Start monitoring
     assert (s[1]['mode'], s[1]['constants_hash']) == (s[0]['mode'], s[0]['constants_hash'])
     assert rows(c, sel) == before and rows(c, 'SELECT episode_id, session_id, node_id, state FROM episodes ORDER BY episode_id') == ep      # same ids, same session, no clone, nothing new
     a = rows(c, "SELECT * FROM audit_events WHERE action = 'END_SHIFT'"); assert len(a) == 1 and (a[0]['session_id'], a[0]['operator_id']) == (1, 1)
@@ -138,3 +138,12 @@ def test_main_closes_the_session_clean_when_the_server_returns_and_leaves_it_ope
         c = sqlite3.connect(next(h.rglob('ppe.db'))); r = c.execute('SELECT end_kind FROM sessions ORDER BY session_id DESC LIMIT 1').fetchone()[0]; c.close(); return r
     assert M.main(['--home', str(h)], serve=no_serve) == 0 and last() == 'CLEAN_SHUTDOWN'
     assert M.main(['--home', str(h)], serve=bad_serve) == M.EXIT_CONFIG and last() is None      # a start that failed at step 10 is not a clean shutdown: the session stays open and resumes
+
+def test_end_shift_opens_the_next_session_with_monitoring_off_and_start_monitoring_works_again(tmp_path):
+    """ADR 0085: End shift ends monitoring. The host answers monitoring_active False at once, the new session row says 0, and Start monitoring then stamps the operator and the label of the new session."""
+    c, w, clock, ing, p = eport(tmp_path); p.start_monitoring(1, 'night shift'); assert p.monitoring_active is True
+    p.end_session(1, 1)
+    assert p.monitoring_active is False and ing.session_id == 2
+    row, changed = p.start_monitoring(1, 'day shift'); assert changed is True and row.session_id == 2 and p.monitoring_active is True
+    s = rows(c, 'SELECT session_id, monitoring_active, operator_id, session_label FROM sessions ORDER BY session_id')
+    assert (s[0]['monitoring_active'], s[0]['session_label']) == (1, 'night shift') and (s[1]['monitoring_active'], s[1]['operator_id'], s[1]['session_label']) == (1, 1, 'day shift')

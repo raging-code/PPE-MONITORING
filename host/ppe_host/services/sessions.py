@@ -1,7 +1,7 @@
 """services/sessions.py (P25-3, ADR 0037): close_session(kind), the one place that builds the rows that close a sessions row (design 2.3, 2.11, Rev 3.17, 3.27, 3.38, 3.40).
 Every closure is one atomic BEGIN IMMEDIATE transaction, in this order: (a) the END_SHIFT audit row (ENDED), or the CLEAN_SHUTDOWN or SESSION_ABANDONED system row, in the OLD session;
 (b) ended_ts and end_kind of the old session in one UPDATE (the sessions CHECK wants both or neither), before any new row, because idx_sessions_one_open allows one session with ended_ts NULL;
-(c) for ENDED only, the new session (monitoring_active carried; mode, host_build and both hashes copied, because End shift does not change them);
+(c) for ENDED only, the new session (monitoring_active 0, ADR 0085: the operator presses Start monitoring again for the new shift; mode, host_build and both hashes copied, because End shift does not change them);
 (c2) for ENDED only (S8-6, ADR 0075), every open firefighter assignment is ended at the same time, so the next shift starts with nobody on a jacket and the operator says who wears what again; (d) commit.
 Alerts and episodes are never touched: they keep their ids and stay open across the change (2.11).
 close_stmts() only builds the statements. Three callers run them:
@@ -17,7 +17,7 @@ SYS_KIND = {'CLEAN_SHUTDOWN': 'CLEAN_SHUTDOWN', 'ABANDONED': 'SESSION_ABANDONED'
 CLOSE_SQL = 'UPDATE sessions SET ended_ts = ?, end_kind = ? WHERE session_id = ? AND ended_ts IS NULL'
 END_ASSIGN_SQL = 'UPDATE firefighter_assignments SET end_ts = MAX(?, start_ts) WHERE end_ts IS NULL'   # S8-6: End shift ends every open jacket assignment in the same transaction
 OPEN_NEXT_SQL = ('INSERT INTO sessions(session_id, started_ts, mode, host_build, constants_hash, settings_hash, monitoring_active) '
-                 'SELECT ?, ?, mode, host_build, constants_hash, settings_hash, monitoring_active FROM sessions WHERE session_id = ?')
+                 'SELECT ?, ?, mode, host_build, constants_hash, settings_hash, 0 FROM sessions WHERE session_id = ?')   # ADR 0085: monitoring is not carried
 
 def close_stmts(kind, sid, ts, event_seq, operator_id=None, detail=None, new_sid=None):
     """The statements of close_session(kind) for the open session sid, in the order of the design. event_seq belongs to the first row (the audit or the system row).

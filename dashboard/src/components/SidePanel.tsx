@@ -16,9 +16,9 @@ export interface SidePanelProps {
 export default function SidePanel({ node, now, detail, k, advisory, children, embedded = false }: SidePanelProps) {
   const rows = readingRows(node, now, detail, k), last = rows[rows.length - 1], adv = advisory && advisoryLine(advisory);
   const list = (
-    <dl className={cn('m-0', embedded ? 'grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line md:grid-cols-3' : 'space-y-1.5')}>
+    <dl className={cn('m-0', embedded ? 'grid grid-cols-2 gap-px border-y border-[#3a3f48] bg-[#3a3f48] md:grid-cols-3' : 'space-y-1.5')}>
       {rows.slice(0, -1).map((r) => (
-        <div key={r.id} data-testid={`row-${r.id}`} data-tone={r.tone} className={cn('bg-surface-2', embedded ? 'flex min-h-[5.75rem] flex-col gap-1.5 px-5 py-4' : 'flex flex-wrap items-baseline justify-between gap-x-3 rounded-xl px-4 py-3')}>
+        <div key={r.id} data-testid={`row-${r.id}`} data-tone={r.tone} className={cn(embedded ? 'flex min-h-[5.75rem] flex-col gap-1.5 bg-surface px-[22px] py-[18px]' : 'flex flex-wrap items-baseline justify-between gap-x-3 rounded-xl bg-surface-2 px-4 py-3')}>
           <dt className="text-base font-medium text-muted">{r.label}</dt>
           <dd className={cn('m-0 text-xl font-semibold text-fg', r.tone === 'grey' && 'text-muted text-lg font-semibold', r.tone === 'warning' && 'underline decoration-2', r.tone === 'danger' && 'text-red-400')}>
             <span aria-hidden="true">{r.tone === 'grey' ? '? ' : r.tone === 'warning' ? '▲ ' : r.tone === 'danger' ? '✖ ' : ''}</span>{r.text}
@@ -26,7 +26,7 @@ export default function SidePanel({ node, now, detail, k, advisory, children, em
         </div>
       ))}
       {embedded && Array.from({ length: Math.max((3 - ((rows.length - 1) % 3)) % 3, (rows.length - 1) % 2) }, (_, i) => (
-        <div key={`fill-${i}`} aria-hidden="true" className={cn('bg-surface-2', i >= (rows.length - 1) % 2 && 'hidden md:block', i >= (3 - ((rows.length - 1) % 3)) % 3 && 'md:hidden')} />
+        <div key={`fill-${i}`} aria-hidden="true" className={cn('bg-surface', i >= (rows.length - 1) % 2 && 'hidden md:block', i >= (3 - ((rows.length - 1) % 3)) % 3 && 'md:hidden')} />
       ))}
     </dl>
   );
