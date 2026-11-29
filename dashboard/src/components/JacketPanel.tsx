@@ -46,7 +46,7 @@ export default function JacketPanel(props: GridProps) {
   const onFail = useCallback((why: string) => { console.warn('3D jacket unavailable:', why); setState('failed'); }, []);
   const show = draw && state !== 'failed';
   return (
-    <section aria-label="Jacket overview" className="space-y-4 rounded-card border border-line bg-surface p-4 sm:p-5">
+    <section aria-label="Jacket overview" className="panel space-y-4 rounded-card border border-line p-4 sm:p-5">
       {show ? (
         <section aria-label="3D jacket" data-testid="jacket3d" className="space-y-3">
           <div className="relative">

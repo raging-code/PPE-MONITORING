@@ -44,10 +44,10 @@ export default function LiveScreen({ actions = defaultActions, grid, chipsInStri
   );
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="live">
-      <main className="min-h-0 flex-1 overflow-y-auto p-4">
-      <div className="mx-auto w-full max-w-[1680px] space-y-4">
+      <main className="min-h-0 flex-1 overflow-y-auto p-4 lg:p-6">
+      <div className="mx-auto w-full max-w-[1680px] space-y-5">
       {roster.some((r) => r.active) ? (
-        <div className="flex flex-wrap gap-2">
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {roster.filter((r) => r.active).map((r) => nodes[r.node_id] && nodes[r.node_id].last_rx_ts !== null
             ? <NodeCard key={r.node_id} node={nodes[r.node_id]} badges={badgesFor(list, r.node_id)} flashing={flashing.has(r.node_id)} selected={current === r.node_id} onSelect={selectNode} now={now} wearer={wearers[r.node_id] ?? null} />
             : <NotConnectedCard key={r.node_id} alias={r.alias} notReady={!monitoring} wearer={wearers[r.node_id] ?? null} />)}
@@ -70,7 +70,7 @@ export default function LiveScreen({ actions = defaultActions, grid, chipsInStri
       </div>
       </main>
       {!chipsInStrip && <Chips />}
-      <section aria-label="Alerts" data-testid="tray" className={cn('max-h-[40dvh] shrink-0 space-y-4 overflow-y-auto bg-canvas', visible > 0 && 'border-t border-line p-4')}>
+      <section aria-label="Alerts" data-testid="tray" className={cn('max-h-[40dvh] shrink-0 space-y-4 overflow-y-auto bg-canvas shadow-[0_-16px_40px_-20px_rgba(0,0,0,0.8)]', visible > 0 && 'border-t border-line p-4')}>
         <div className="grid gap-4 md:grid-cols-3">{view.cards.filter((c) => !isMin(c)).map((c) => show(c))}</div>
         <div className="grid gap-2">{view.slim.filter((c) => !isMin(c)).map((c) => show(c, c.lines.flatMap((l) => l.ids)))}</div>
       </section>

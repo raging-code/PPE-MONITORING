@@ -26,7 +26,7 @@ export default function EventLog({ fetchFn, saveDeps }: { fetchFn?: typeof fetch
   };
   const shown = rows.slice(-SHOW_ROWS).reverse();
   return (
-    <section aria-label="Event log" data-testid="event-log" className="space-y-2 rounded-card border border-line bg-surface p-4 sm:p-5">
+    <section aria-label="Event log" data-testid="event-log" className="panel space-y-3 rounded-card border border-line p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="m-0 text-base font-bold text-dim">Event log</h2>
         <span className="flex gap-2">
@@ -39,13 +39,13 @@ export default function EventLog({ fetchFn, saveDeps }: { fetchFn?: typeof fetch
       {status === 'failed' && <p role="status" className="m-0 text-base font-semibold">The event log could not be loaded. <button type="button" className={BTN} onClick={() => { void refreshLog(api); }}>Reload event log</button></p>}
       {status === 'ok' && shown.length === 0 && <p className="m-0 text-base">No events yet.</p>}
       {shown.length > 0 && (
-        <div className="max-h-72 overflow-auto">
+        <div className="max-h-80 overflow-auto rounded-xl border border-line">
           <table className="w-full text-left text-base">
-            <thead><tr><th className="p-1">Time (Manila)</th><th className="p-1">Responder</th><th className="p-1">Event</th>{diag && <><th className="p-1">Type</th><th className="p-1">Code</th><th className="p-1">Seq</th></>}</tr></thead>
+            <thead className="sticky top-0 bg-surface-2"><tr><th className="px-3 py-2 text-sm font-semibold text-dim">Time (Manila)</th><th className="px-3 py-2 text-sm font-semibold text-dim">Responder</th><th className="px-3 py-2 text-sm font-semibold text-dim">Event</th>{diag && <><th className="px-3 py-2 text-sm font-semibold text-dim">Type</th><th className="px-3 py-2 text-sm font-semibold text-dim">Code</th><th className="px-3 py-2 text-sm font-semibold text-dim">Seq</th></>}</tr></thead>
             <tbody>{shown.map((r) => (
-              <tr key={`${r.event_seq}|${r.record_type}|${r.code}|${r.node_id}`} className="border-t border-line">
-                <td className="p-1">{manilaClock(r.log_ts)}</td><td className="p-1">{aliasOf(r.node_id, nodes)}</td><td className="p-1">{rowText(r, nodes)}</td>
-                {diag && <><td className="p-1">{r.record_type}</td><td className="p-1">{r.code}</td><td className="p-1">{r.event_seq}</td></>}
+              <tr key={`${r.event_seq}|${r.record_type}|${r.code}|${r.node_id}`} className="border-t border-line hover:bg-surface-2/60">
+                <td className="px-3 py-2">{manilaClock(r.log_ts)}</td><td className="px-3 py-2">{aliasOf(r.node_id, nodes)}</td><td className="px-3 py-2">{rowText(r, nodes)}</td>
+                {diag && <><td className="px-3 py-2">{r.record_type}</td><td className="px-3 py-2">{r.code}</td><td className="px-3 py-2">{r.event_seq}</td></>}
               </tr>))}</tbody>
           </table>
         </div>

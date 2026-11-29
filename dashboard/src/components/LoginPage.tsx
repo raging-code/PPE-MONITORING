@@ -7,8 +7,8 @@ const MESSAGES: Record<string, string> = {
 };
 const PIN_OK = /^\d{6,12}$/; // the host takes 6 to 12 digits (ADR 0056)
 const LONG_WAIT_S = 60; // a wait this long is the 15-minute lock, not the 1 to 5 s delay
-const FIELD = 'min-h-11 rounded-xl border border-line bg-surface-2 px-3 text-fg focus:border-accent focus:outline-none';
-const PRIMARY = 'min-h-11 rounded-xl bg-accent px-4 font-semibold text-canvas hover:brightness-110 disabled:opacity-50';
+const FIELD = 'min-h-12 rounded-xl border border-line bg-canvas px-4 text-base font-normal text-fg focus:border-accent focus:outline-none';
+const PRIMARY = 'min-h-12 rounded-xl bg-accent px-4 text-base font-bold text-canvas shadow-[0_10px_28px_-10px_rgba(140,180,255,0.75)] hover:brightness-110 disabled:opacity-50 disabled:shadow-none';
 const LINK = 'min-h-11 self-start text-base font-semibold text-accent underline-offset-4 hover:underline';
 
 type Mode = 'pin' | 'token';
@@ -56,17 +56,17 @@ export default function LoginPage({ onLogin, onPinLogin }: LoginPageProps) {
   const ready = mode === 'pin' ? name.trim() !== '' && PIN_OK.test(pin) : token.trim() !== '';
 
   return (
-    <main className="mx-auto mt-24 flex max-w-sm flex-col gap-5 rounded-3xl border border-line bg-surface p-8 shadow-2xl">
-      <div className="flex items-center gap-3"><span aria-hidden="true" className="grid size-11 place-items-center rounded-xl bg-accent text-base font-bold text-canvas">PPE</span><div><h1 className="text-xl font-bold tracking-tight">PPE Monitoring</h1><p className="text-sm text-dim">Sign in to open the monitoring screen.</p></div></div>
+    <main className="panel mx-auto mt-[12dvh] flex w-full max-w-md flex-col gap-6 rounded-[28px] border border-line p-9 shadow-2xl">
+      <div className="flex items-center gap-3"><span aria-hidden="true" className="grid size-11 place-items-center rounded-xl bg-accent text-base font-bold text-canvas">PPE</span><div><h1 className="text-2xl font-bold tracking-tight">PPE Monitoring</h1><p className="text-sm text-dim">Sign in to open the monitoring screen.</p></div></div>
       <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         {mode === 'pin' ? (
           <>
-            <label className="flex flex-col gap-2" htmlFor="name">
+            <label className="flex flex-col gap-2 text-sm font-semibold text-dim" htmlFor="name">
               Name
               <input id="name" type="text" autoComplete="off" autoCapitalize="off" spellCheck={false} value={name} onChange={(e) => setName(e.target.value)} className={FIELD} />
             </label>
             <div className="flex flex-col gap-2">
-              <label htmlFor="pin">PIN</label>
+              <label htmlFor="pin" className="text-sm font-semibold text-dim">PIN</label>
               <input id="pin" type="password" inputMode="numeric" autoComplete="off" maxLength={12} aria-describedby="pin-hint" value={pin}
                 onChange={(e) => setPin(e.target.value)} className={FIELD} />
               <span id="pin-hint" className="text-sm text-dim">6 to 12 digits</span>
@@ -80,7 +80,7 @@ export default function LoginPage({ onLogin, onPinLogin }: LoginPageProps) {
             </label>
           </>
         ) : (
-          <label className="flex flex-col gap-2" htmlFor="token">
+          <label className="flex flex-col gap-2 text-sm font-semibold text-dim" htmlFor="token">
             Token
             <input id="token" type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} className={FIELD} />
           </label>

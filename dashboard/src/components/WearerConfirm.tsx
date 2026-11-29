@@ -14,7 +14,7 @@ export default function WearerConfirm({ api }: { api: Api }) {
   if (people === null) return null;
   const nodes = roster.filter((r) => r.active);
   if (people.length === 0) return <p className="w-full text-base">No firefighters are set up, so the readings are not linked to a person. Add one in Settings.</p>;
-  if (!blocked) return <p className="w-full text-base font-semibold">Jackets confirmed: {nodes.map((n) => `${n.alias} ${people.find((p) => p.node_id === n.node_id)?.alias ?? 'nobody'}`).join(', ')}</p>;
+  if (!blocked) return <p className="w-full rounded-2xl border border-line bg-surface px-4 py-2 text-base font-semibold">Jackets confirmed: {nodes.map((n) => `${n.alias} ${people.find((p) => p.node_id === n.node_id)?.alias ?? 'nobody'}`).join(', ')}</p>;
   const ids = nodes.map((n) => n.node_id), mine = (n: number) => people.find((p) => p.node_id === n)?.firefighter_id;
   const chosen = (n: number) => pick[n] ?? (mine(n) === undefined ? '' : String(mine(n)));
   const confirm = async () => {
@@ -30,7 +30,7 @@ export default function WearerConfirm({ api }: { api: Api }) {
     setWearers(l.body); setPick({}); confirmWearers();
   };
   return (
-    <div role="group" aria-label="Who wears the jackets today" className="w-full space-y-2">
+    <div role="group" aria-label="Who wears the jackets today" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line bg-surface px-4 py-1.5">
       <p className="font-semibold">Who wears each jacket today? Confirm before Start monitoring.</p>
       <div className="flex flex-wrap items-center gap-3">
         {nodes.map((n) => (
@@ -41,7 +41,7 @@ export default function WearerConfirm({ api }: { api: Api }) {
             </select>
           </label>
         ))}
-        <button type="button" className="min-h-11 rounded-lg bg-slate-900 px-4 text-base font-bold text-white disabled:opacity-50" disabled={busy} onClick={() => { void confirm(); }}>Confirm who wears the jackets</button>
+        <button type="button" className="min-h-11 rounded-xl bg-accent px-4 text-base font-bold text-canvas hover:brightness-110 disabled:opacity-50" disabled={busy} onClick={() => { void confirm(); }}>Confirm who wears the jackets</button>
       </div>
       {msg && <p role="alert">{msg}</p>}
     </div>

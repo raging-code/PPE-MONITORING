@@ -28,7 +28,7 @@ export default function AlertCard({ card, nodes, onSelect, onMinimize, onDismiss
     // biome-ignore lint/a11y/useKeyWithClickEvents: mouse shortcut only; the keyboard path is the heading button below
     <section data-testid={`card-${card.key}`} data-kind={card.kind} onClick={() => card.node_id !== null && onSelect(card.node_id)}
       style={flash ? ({ '--flash-on': FLASH[card.level] ?? 'var(--color-fg)' } as CSSProperties) : undefined}
-      className={cn('rounded-card border-2 bg-surface p-5 text-fg', quiet ? 'border-dashed border-dim' : 'border-card-border', flash && 'flash')}>
+      className={cn('rounded-card border-2 bg-surface p-5 text-fg shadow-lg shadow-black/30', quiet ? 'border-dashed border-dim' : 'border-card-border', flash && 'flash')}>
       {card.kind === 'responder'
         ? <h3 className={cn('mb-3 rounded-xl text-xl font-bold', v.box)}>
           {nodeId === null

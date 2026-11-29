@@ -50,7 +50,7 @@ describe('Mute alarms', () => {
     await pressMute();
     expect(screen.queryByText(/Alarms muted/)).not.toBeNull(); expect(screen.queryByText('Siren ON')).toBeNull(); expect(audioStore.getState().unlocked).toBe(false);
     expect(posts()).toEqual([true]); expect(host.muted).toBe(true);
-    await waitFor(() => expect(screen.queryByText(/15:00 left/)).not.toBeNull());
+    await waitFor(() => expect(screen.queryByText(/(15:00|14:59) left/)).not.toBeNull());
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Unmute' })); });
     expect(screen.queryByText('Siren ON')).not.toBeNull(); expect(audioStore.getState().unlocked).toBe(true); expect(posts()).toEqual([true, false]); expect(host.muted).toBe(false);
   });

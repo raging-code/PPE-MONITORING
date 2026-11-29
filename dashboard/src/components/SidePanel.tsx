@@ -14,7 +14,7 @@ export interface SidePanelProps {
 export default function SidePanel({ node, now, detail, k, advisory, children }: SidePanelProps) {
   const rows = readingRows(node, now, detail, k), last = rows[rows.length - 1], adv = advisory && advisoryLine(advisory);
   return (
-    <aside aria-label="Readings" data-testid="side" className="space-y-3 rounded-card border border-line bg-surface p-4 sm:p-5">
+    <aside aria-label="Readings" data-testid="side" className="panel space-y-3 rounded-card border border-line p-4 sm:p-5">
       <h2 className="m-0 text-base font-bold text-dim"><span className="sr-only">{node.alias} readings</span><span aria-hidden="true">Readings</span></h2>
       <dl className="m-0 space-y-1.5">
         {rows.slice(0, -1).map((r) => (

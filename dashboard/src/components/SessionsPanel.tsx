@@ -23,8 +23,8 @@ export default function SessionsPanel({ api, onClose }: { api: Api; onClose: () 
       {load.kind === 'ok' && (load.rows.length === 0 ? <p className="text-base">No sessions yet.</p> : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-base">
-            <thead><tr><th className="p-1">Date (Manila)</th><th className="p-1">Length</th><th className="p-1">Mode</th><th className="p-1">Alerts</th><th className="p-1">Notes</th></tr></thead>
-            <tbody>{load.rows.map(sessionLine).map((l) => <tr key={l.id} className="border-t border-card-border"><td className="p-1">{l.date}</td><td className="p-1">{l.length}</td><td className="p-1">{l.mode}</td><td className="p-1">{l.alerts}</td><td className="p-1">{l.notes}</td></tr>)}</tbody>
+            <thead><tr><th className="px-3 py-2 text-sm font-semibold text-dim">Date (Manila)</th><th className="px-3 py-2 text-sm font-semibold text-dim">Length</th><th className="px-3 py-2 text-sm font-semibold text-dim">Mode</th><th className="px-3 py-2 text-sm font-semibold text-dim">Alerts</th><th className="px-3 py-2 text-sm font-semibold text-dim">Notes</th></tr></thead>
+            <tbody>{load.rows.map(sessionLine).map((l) => <tr key={l.id} className="border-t border-line hover:bg-surface-2/60"><td className="px-3 py-2">{l.date}</td><td className="px-3 py-2">{l.length}</td><td className="px-3 py-2">{l.mode}</td><td className="px-3 py-2">{l.alerts}</td><td className="px-3 py-2">{l.notes}</td></tr>)}</tbody>
           </table>
         </div>
       ))}
