@@ -66,6 +66,7 @@ PULSE_MS, PULSE_HZ, PULSE_LEN_MS = 2_000, 1000, 400   # fallback when a WAV is m
 ZERO_SOCKET_MS = 10_000        # laptop warning after this long with no connected /ws socket while monitoring_active (ADR 0026)
 POLL_S = 0.05                  # AudioThread wake-up period; set_items() wakes it at once, so a new alarm starts well inside 300 ms
 SOUND_OF = {'siren': 'loop', 'beep': 'repeat', 'one_beep': 'repeat', 'chime': 'once'}
+MUTE_MAX_MS = 15 * 60_000     # S7-12 (ADR 0082): a mute of the host alarm lifts itself after 15 minutes, so a forgotten mute cannot leave the host silent for a whole shift
 
 class WinsoundBackend:
     """The real sound card (Windows, stdlib winsound). play() raises RuntimeError when the device or file fails; elsewhere it raises RuntimeError at once. Needs the bench check of design 3.12."""
@@ -90,11 +91,21 @@ class AudioThread(threading.Thread):
         self._items, self._wake, self._halt = [], threading.Event(), False
         self._sound = self._mode = self._due = None; self._next_check = 0; self._last_chime = clock.mono_ms(); self._no_socket_since = None
         self.bad, self.faults, self.last_tick, self.errors = set(), {}, clock.mono_ms(), 0     # last_tick is the liveness stamp for the OS watchdog (P24)
+        self._mute_until = None                                                              # S7-12: mono ms at which the mute lifts, None = not muted
     @property
     def audio_fault(self): return bool(self.faults)
     @property
     def playing(self): return self._sound            # name of the sound now being sounded, or None
     def set_items(self, items): self._items = list(items); self._wake.set()
+    # S7-12 (ADR 0082): Mute silences every sound of the host (alarms, beeps and the 15 minute chime) for at most MUTE_MAX_MS, for a bench test or a quiet moment. The self-check, the faults and the
+    # items go on, so a missing file or a dead sound card is still reported and the alarm sounds again the moment the mute ends. A host restart clears it. Any thread may call these.
+    def set_muted(self, muted):
+        self._mute_until = self.clock.mono_ms() + MUTE_MAX_MS if muted else None; self._wake.set()
+    @property
+    def muted(self): return self._mute_until is not None and self.clock.mono_ms() < self._mute_until
+    def mute_left_s(self):
+        """Whole seconds until the mute lifts (0 when not muted)."""
+        return max(0, -(-(self._mute_until - self.clock.mono_ms()) // 1000)) if self.muted else 0
     def _emit(self, kind, detail):
         if self.on_event:
             try: self.on_event(kind, detail)
@@ -139,7 +150,10 @@ class AudioThread(threading.Thread):
         if due:     # start-up check and every audio_check_interval_s: files against the manifest (3.12); the probe below runs only while idle
             bad = check_sounds(self.dir, self.catalog); self.bad = {f for f, _ in bad if f.endswith('.wav')}
             self._fault('files', '; '.join('%s %s' % b for b in bad) or None); self._next_check = now + self.check_ms
-        w = self._want(now)
+        if self._mute_until is not None and now >= self._mute_until: self._mute_until = None      # the mute ran out
+        muted = self._mute_until is not None
+        w = None if muted else self._want(now)
+        if muted: self._last_chime = now                                                           # no chime pile-up when the mute ends
         if w is not None and w[0] <= RANK_UNAUTH: self._last_chime = now      # a sounding safety alarm is itself proof of the audio path: the 15 minute count restarts when it ends
         if w is None:
             if self._sound: self._stop_sound()

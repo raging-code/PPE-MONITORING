@@ -55,6 +55,11 @@ export function resolveMessage(r: ActionResult<ResolveBody>): string {
 export interface OutageBody { started_ts: number; ended_ts: number; duration_s: number }
 export const postOutage = (api: Api, b: OutageBody) => post<{ logged: boolean }>(api, '/api/dashboard-outage', b);
 
+// S7-12 (ADR 0082): the mute of the HOST alarm (the laptop speaker). GET reads it, POST sets it (not a toggle). A mute lasts at most 15 minutes on the host.
+export interface HostMuteBody { muted: boolean; seconds_left: number }
+export const getHostMute = (api: Api) => request<HostMuteBody>(api, 'GET', '/api/audio');
+export const postHostMute = (api: Api, muted: boolean) => post<HostMuteBody>(api, '/api/audio/mute', { muted });
+
 // POST /api/session/start (design 3.8): records Start monitoring. Repeating it is safe: the host answers 200 and changes nothing.
 export const postSessionStart = (api: Api) => post<{ session_id: number; started_ts: number; mode: string; monitoring_active: boolean }>(api, '/api/session/start', {});
 

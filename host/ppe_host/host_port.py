@@ -15,6 +15,7 @@ BANNERS = ('host_gap', 'logging_fault')   # the two banners an operator may ackn
 class HostPort:
     wire = None   # set by wire.Wire.attach() (P24-3b-2a)
     replay = None   # S7-5a: the ReplayThread of a REPLAY host (serve.build_app sets it), else None
+    audio = None   # S7-12: the AudioThread (serve.build_app sets it), else None
     def __init__(self, ingest, db_path, settings, auth, publish=None, recovering=True, host_gap=None):
         """publish(effects, unit, committed) is called after the commit wait of every operator action (committed: True, False, or None when nothing was written); P24-3b-2 turns it into messages.
         host_gap is None or {'gap_s': float, 'reason': str or None}; P25 sets the real gap with set_host_gap."""
@@ -182,6 +183,19 @@ class HostPort:
         active = self.host_gap is not None if kind == 'host_gap' else bool(self.writer.logging_fault) if kind == 'logging_fault' else False
         if not active: self.banner_ack.pop(kind, None)
         return active, self.banner_ack.get(kind)
+    # ---- S7-12 (ADR 0082): mute of the host alarm. Runs on the event loop and never blocks; the audit row is written by the route. ----
+    def audio_state(self):
+        from .api.api_rest import AudioMuteState
+        a = self.audio
+        return AudioMuteState(bool(a is not None and a.muted), 0 if a is None else a.mute_left_s(), False)
+    def audio_set_muted(self, muted):
+        """Mute or unmute the host alarm. Not a toggle: the state it has changes nothing (changed False). Without an AudioThread there is nothing to mute: muted False, changed False."""
+        from .api.api_rest import AudioMuteState
+        a = self.audio
+        if a is None: return AudioMuteState(False, 0, False)
+        muted = bool(muted); changed = a.muted != muted
+        if changed: a.set_muted(muted)
+        return AudioMuteState(a.muted, a.mute_left_s(), changed)
     # ---- REPLAY pause (S7-5a, ADR 0061) ----
     def replay_set_paused(self, paused):
         """Pause or resume the replay. Not a toggle: asking for the state it has changes nothing (changed False). STATE_CONFLICT on a host that is not replaying and on a replay that has

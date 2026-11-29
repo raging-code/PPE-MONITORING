@@ -33,7 +33,7 @@ describe('AudioBar in the Shell', () => {
     expect(start.disabled).toBe(false);
     await act(async () => { fireEvent.click(start); });
     await waitFor(() => expect(screen.queryByText('Siren ON')).not.toBeNull());
-    expect(f).toHaveBeenCalledTimes(1); expect(screen.queryByRole('button', { name: 'Start monitoring' })).toBeNull();
+    expect(f.mock.calls.filter((c) => (c as unknown[])[0] === '/api/session/start')).toHaveLength(1); expect(screen.queryByRole('button', { name: 'Start monitoring' })).toBeNull();
   });
   it('shows Screen may sleep after a failed wake lock, and the hidden-tab notice with Dismiss', async () => {
     live(); const { gate } = mkGate(); render(<Shell {...deps()} gate={gate} />);

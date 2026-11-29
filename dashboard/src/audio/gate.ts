@@ -2,7 +2,7 @@
 // and Start monitoring only after the test tone played. Start monitoring unlocks the siren, takes the audio-owner Web Lock and the
 // screen wake lock. The host alarm never depends on any of this. Every outside thing is a port, so the logic is tested without a browser.
 import { createStore, type StoreApi } from 'zustand/vanilla';
-import { postSessionStart, type ActionResult, type Api } from '../api/actions.ts';
+import { getHostMute, postHostMute, postSessionStart, type ActionResult, type Api, type HostMuteBody } from '../api/actions.ts';
 import { audioStore, type AudioCtxLike, type AudioState } from './siren.ts';
 
 export const LOCK_NAME = 'ppe-siren-owner';
@@ -24,8 +24,8 @@ export interface GatePorts {
 
 // owner: none = not asked yet, me = this tab plays, other = another tab plays, lost = the owner closed and this tab may take over by a click
 export type Owner = 'none' | 'me' | 'other' | 'lost';
-export interface GateState { tested: boolean; started: boolean; owner: Owner; running: boolean; wakeLost: boolean; hiddenReturn: boolean; msg: string | null; muted: boolean }
-export const gateStore = createStore<GateState>(() => ({ tested: false, started: false, owner: 'none', running: false, wakeLost: false, hiddenReturn: false, msg: null, muted: false }));
+export interface GateState { tested: boolean; started: boolean; owner: Owner; running: boolean; wakeLost: boolean; hiddenReturn: boolean; msg: string | null; muted: boolean; hostMuted: boolean; muteEndsAt: number | null; muteMsg: string | null }
+export const gateStore = createStore<GateState>(() => ({ tested: false, started: false, owner: 'none', running: false, wakeLost: false, hiddenReturn: false, msg: null, muted: false, hostMuted: false, muteEndsAt: null, muteMsg: null }));
 
 // S7-9 (ADR 0079): 'muted' is shown only once the siren would otherwise be on, so a quiet screen before Start monitoring never says "Muted".
 export type SirenView = 'locked' | 'on' | 'off' | 'other' | 'muted';
@@ -40,9 +40,18 @@ const startMsg = (r: ActionResult<unknown>): string | null => {
   }
 };
 
+// S7-12 (ADR 0082): what the screen says when the host did not take a mute or an unmute. The host alarm is the primary alarm, so a refused mute is said plainly: it still sounds.
+const hostMuteMsg = (want: boolean, r: ActionResult<HostMuteBody>): string | null => {
+  if (r.kind === 'ok') return null;
+  if (!want) return 'The host alarm may still be muted. Click Unmute again.';
+  if (r.kind === 'auth') return 'Not signed in. Log in again. The host alarm still sounds.';
+  if (r.kind === 'gone') return 'This host cannot mute its alarm yet: update the host. The host alarm still sounds.';
+  return 'The host did not accept the mute. The host alarm still sounds. Click Mute again.';
+};
+
 export function createGate(p: GatePorts, o: { store?: StoreApi<GateState>; audio?: StoreApi<AudioState> } = {}) {
   const store = o.store ?? gateStore, audio = o.audio ?? audioStore;
-  let ctx: GateCtx | null = null, hold: (() => void) | null = null, sentinel: SentinelLike | null = null, wasHidden = false, starting = false;
+  let ctx: GateCtx | null = null, hold: (() => void) | null = null, sentinel: SentinelLike | null = null, wasHidden = false, starting = false, sending = 0; // sending: mute requests on their way
   const set = (x: Partial<GateState>) => store.setState(x);
   // Audio counts as unlocked only while this tab owns the siren and the browser is really running its audio clock.
   const sync = () => {
@@ -115,8 +124,28 @@ export function createGate(p: GatePorts, o: { store?: StoreApi<GateState>; audio
     },
     // S7-9 (ADR 0079): Mute stops the browser siren sounding, for testing or a quiet moment, without giving up the audio-owner lock or ending Start monitoring.
     // The UI asks to confirm before calling this; the gate itself does not ask, so it stays testable without a dialog.
-    mute(): void { set({ muted: true }); sync(); },
-    unmute(): void { set({ muted: false }); sync(); },
+    // S7-12: Mute now also asks the HOST to mute its alarm (laptop speaker) for at most 15 minutes. The page goes quiet at once; the host answer (or its refusal) follows in muteMsg.
+    mute(): void { set({ muted: true, muteMsg: null }); sync(); void api.sendMute(true); },
+    unmute(): void { set({ muted: false, muteMsg: null }); sync(); void api.sendMute(false); },
+    async sendMute(want: boolean): Promise<void> {
+      sending++;
+      try {
+        const r = await postHostMute(p.api, want);
+        const known = r.kind === 'ok' && typeof r.body.muted === 'boolean';
+        if (known) set({ hostMuted: r.body.muted, muteEndsAt: r.body.muted ? Date.now() + (Number(r.body.seconds_left) || 0) * 1000 : null });
+        set({ muteMsg: hostMuteMsg(want, r) ?? (want && known && !r.body.muted ? 'The host has no alarm sound to mute.' : null) });
+      } finally { sending--; }
+    },
+    // Read the host's mute: every screen agrees, a mute that ran out on the host (15 minutes) is lifted here too, and a mute pressed on another screen is followed.
+    // A host that cannot answer changes nothing.
+    async syncMute(): Promise<void> {
+      const r = await getHostMute(p.api);
+      if (r.kind !== 'ok' || typeof r.body.muted !== 'boolean' || sending > 0) return; // an answer that crossed a mute request on its way is old
+      const was = store.getState();
+      if (r.body.muted) set({ hostMuted: true, muted: true, muteMsg: null, muteEndsAt: Date.now() + (Number(r.body.seconds_left) || 0) * 1000 });
+      else set({ hostMuted: false, muteEndsAt: null, ...(was.hostMuted && was.muted ? { muted: false } : {}) });
+      sync();
+    },
     // Called every second from the data tick: has the browser suspended or blocked audio?
     check(): void {
       sync();

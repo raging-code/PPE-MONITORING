@@ -26,9 +26,9 @@ export default function EventLog({ fetchFn, saveDeps }: { fetchFn?: typeof fetch
   };
   const shown = rows.slice(-SHOW_ROWS).reverse();
   return (
-    <section aria-label="Event log" data-testid="event-log" className="space-y-2 rounded-card border border-line bg-surface p-5">
+    <section aria-label="Event log" data-testid="event-log" className="space-y-2 rounded-card border border-line bg-surface p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-bold">Event log</h2>
+        <h2 className="m-0 text-base font-bold text-dim">Event log</h2>
         <span className="flex gap-2">
           <button type="button" className={BTN} aria-pressed={diag} onClick={() => setDiag((v) => !v)}>Diagnostics {diag ? 'on' : 'off'}</button>
           <button type="button" className={BTN} disabled={!session} onClick={() => { void save(); }}>Download CSV</button>

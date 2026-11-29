@@ -45,16 +45,16 @@ export default function LiveScreen({ actions = defaultActions, grid, chipsInStri
   return (
     <div className="flex min-h-0 flex-1 flex-col" data-testid="live">
       <main className="min-h-0 flex-1 overflow-y-auto p-4">
-      <div className="mx-auto w-full max-w-screen-2xl space-y-4">
+      <div className="mx-auto w-full max-w-[1680px] space-y-4">
       {roster.some((r) => r.active) ? (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(17rem,24rem))] gap-3">
+        <div className="flex flex-wrap gap-2">
           {roster.filter((r) => r.active).map((r) => nodes[r.node_id] && nodes[r.node_id].last_rx_ts !== null
             ? <NodeCard key={r.node_id} node={nodes[r.node_id]} badges={badgesFor(list, r.node_id)} flashing={flashing.has(r.node_id)} selected={current === r.node_id} onSelect={selectNode} now={now} wearer={wearers[r.node_id] ?? null} />
             : <NotConnectedCard key={r.node_id} alias={r.alias} notReady={!monitoring} wearer={wearers[r.node_id] ?? null} />)}
         </div>
       ) : <p className="text-xl font-semibold text-stale-text">No responders on the roster</p>}
       {current !== null && nodes[current] && (
-        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
           <JacketView grid={grid} node={nodes[current]} alerts={list}
             limits={{ bat_warn_pct: Number(consts.bat_warn_pct ?? CONSTANTS.bat_warn_pct), co_clamp_max_ppm: Number(consts.co_clamp_max_ppm ?? CONSTANTS.co_clamp_max_ppm) }} />
           <Boundary key={current} text="Readings unavailable">

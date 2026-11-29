@@ -41,7 +41,7 @@ LIST = parse_list()
 
 class Port:
     def __init__(self):
-        self.audits, self.calls, self.recovering, self.sid, self.monitoring = [], [], None, 4, False
+        self.audits, self.calls, self.recovering, self.sid, self.monitoring, self.muted = [], [], None, 4, False, False
         self.alerts, self.eps, self.banners = {7: [False], 8: [True]}, {3: 'OPEN', 4: 'RESOLVED'}, {'host_gap': True, 'logging_fault': False}
     def authenticate(self, t): return R.Operator(1, 'Ana') if t == 'good-token' else None
     def audit(self, action, operator_id=None, node_id=None, episode_id=None, reason=None): self.audits.append(action)
@@ -62,6 +62,8 @@ class Port:
         if self.eps[eid] == 'RESOLVED': raise R.ApiError(409, 'STATE_CONFLICT', 'episode is already resolved')
         return R.EpisodeResolve(eid, 1, 7000, reason, op, True)
     def set_scba_correction(self, node, note, op): return R.ScbaRecord(8000, 'Ana') if node in (1, 2, 3) else None
+    def audio_state(self): return R.AudioMuteState(self.muted, 900 if self.muted else 0, False)      # S7-12
+    def audio_set_muted(self, muted): ch = self.muted != muted; self.muted = muted; self.calls.append('mute'); return R.AudioMuteState(muted, 900 if muted else 0, ch)
     def replay_set_paused(self, paused):      # S7-5a
         self.calls.append('replay'); return R.ReplayState(paused, False, True)
     def replay_set_speed(self, speed):        # S7-7a
@@ -108,6 +110,7 @@ VALID = {'POST /api/login': ('/api/login', {'token': 'good-token'}, None), 'POST
          'GET /api/firefighters/readings.csv': ('/api/firefighters/readings.csv', None, None),      # S8-4a
          'POST /api/logout': ('/api/logout', None, None), 'POST /api/replay/pause': ('/api/replay/pause', {'paused': True}, None),
          'POST /api/replay/speed': ('/api/replay/speed', {'speed': 4}, None),
+         'GET /api/audio': ('/api/audio', None, None), 'POST /api/audio/mute': ('/api/audio/mute', {'muted': True}, None),      # S7-12
          'GET /api/firefighters': ('/api/firefighters', None, None), 'POST /api/firefighters': ('/api/firefighters', FF_BODY, None),
          'POST /api/firefighters/assign': ('/api/firefighters/assign', {'node_id': 1, 'firefighter_id': 1}, None),
          'POST /api/firefighters/active': ('/api/firefighters/active', {'firefighter_id': 1, 'active': False}, None),
@@ -133,6 +136,7 @@ EXTRA = [('POST /api/login', 'wrong token', '/api/login', {'token': 'nope'}, Non
          ('POST /api/dashboard-outage', 'duration above 86400', '/api/dashboard-outage', {'started_ts': 0, 'ended_ts': 86_401_000, 'duration_s': 86401.0}, None, 422, None),
          ('POST /api/replay/pause', 'body without paused', '/api/replay/pause', {}, None, 422, None),
          ('POST /api/replay/speed', 'speed outside 1, 4 and 16', '/api/replay/speed', {'speed': 2}, None, 422, None),
+         ('POST /api/audio/mute', 'body without muted', '/api/audio/mute', {}, None, 422, None),      # S7-12
          ('GET /api/events', 'limit out of range', '/api/events', None, {'limit': 0}, 422, None),
          ('GET /api/sessions', 'limit out of range', '/api/sessions', None, {'limit': 0}, 422, None),
          ('POST /api/firefighters', 'consent not given', '/api/firefighters', {**FF_BODY, 'consent': False}, None, 422, None),
@@ -162,8 +166,8 @@ def send(client, key, path, body, query, status, label):
     if label == '403 Origin': headers['Origin'] = EVIL
     return client.request(key.split()[0], path, json=body, params=query, headers=headers)
 
-def test_the_list_parses_to_the_twenty_two_endpoints_with_their_codes_and_keys():      # P28-4a added POST /api/logout, S7-5a POST /api/replay/pause, S7-7a POST /api/replay/speed, S8-2 the three firefighter routes, S8-3a POST /api/firefighters/active, S8-4a GET /api/firefighters/readings.csv, S8-5 POST /api/firefighters/edit and /withdraw
-    assert len(LIST) == 22 and LIST['POST /api/firefighters/edit']['keys'] == {'firefighter_id', 'alias', 'result', 'changed'} and LIST['POST /api/firefighters/withdraw']['keys'] == {'firefighter_id', 'alias', 'result'} and LIST['POST /api/firefighters/active']['keys'] == {'firefighter_id', 'alias', 'active', 'result'} and LIST['POST /api/firefighters']['keys'] == {'firefighter_id', 'alias'} and LIST['POST /api/firefighters/assign']['keys'] == {'node_id', 'firefighter_id', 'alias', 'result'} and len(LIST['GET /api/firefighters']['keys']) == 16 and LIST['POST /api/replay/pause']['keys'] == {'paused', 'finished'} and LIST['POST /api/replay/speed']['keys'] == {'speed', 'paused', 'finished'} and LIST['POST /api/logout']['keys'] == {'logged_out'} and all(v['keys'] or k in ('GET /api/export.csv', 'GET /api/firefighters/readings.csv') for k, v in LIST.items()) and LIST['POST /api/login']['keys'] == {'operator_id', 'display_name', 'session_id'}
+def test_the_list_parses_to_the_twenty_four_endpoints_with_their_codes_and_keys():      # P28-4a added POST /api/logout, S7-5a POST /api/replay/pause, S7-7a POST /api/replay/speed, S8-2 the three firefighter routes, S8-3a POST /api/firefighters/active, S8-4a GET /api/firefighters/readings.csv, S8-5 POST /api/firefighters/edit and /withdraw
+    assert len(LIST) == 24 and LIST['GET /api/audio']['keys'] == {'muted', 'seconds_left'} and LIST['POST /api/audio/mute']['keys'] == {'muted', 'seconds_left'} and LIST['POST /api/firefighters/edit']['keys'] == {'firefighter_id', 'alias', 'result', 'changed'} and LIST['POST /api/firefighters/withdraw']['keys'] == {'firefighter_id', 'alias', 'result'} and LIST['POST /api/firefighters/active']['keys'] == {'firefighter_id', 'alias', 'active', 'result'} and LIST['POST /api/firefighters']['keys'] == {'firefighter_id', 'alias'} and LIST['POST /api/firefighters/assign']['keys'] == {'node_id', 'firefighter_id', 'alias', 'result'} and len(LIST['GET /api/firefighters']['keys']) == 16 and LIST['POST /api/replay/pause']['keys'] == {'paused', 'finished'} and LIST['POST /api/replay/speed']['keys'] == {'speed', 'paused', 'finished'} and LIST['POST /api/logout']['keys'] == {'logged_out'} and all(v['keys'] or k in ('GET /api/export.csv', 'GET /api/firefighters/readings.csv') for k, v in LIST.items()) and LIST['POST /api/login']['keys'] == {'operator_id', 'display_name', 'session_id'}
     assert LIST['GET /api/events']['keys'] == {'events', 'last_seq'} and len(LIST['GET /api/sessions']['keys']) == 10 and {400} in LIST['POST /api/system-banners/{kind}/ack']['codes']
 def code_endpoints(app):
     """'METHOD path' of every HTTP route, read from the generated OpenAPI schema (app.openapi() works although /openapi.json is not served), so it does not depend on how FastAPI stores included routers."""

@@ -39,6 +39,9 @@ class Port(Protocol):  # implemented by the host process (P24); tests use a fake
     def ack_banner(self, kind: str, operator_id: int) -> 'BannerAck': ...  # ApiError STATE_CONFLICT when the banner is not active or is already acknowledged (design 3.8 error-code list)
     # S7-5a (ADR 0061)
     def replay_set_speed(self, speed: int) -> 'ReplaySpeedState': ...  # S7-7a (ADR 0064): ApiError STATE_CONFLICT when this host is not replaying or the replay has finished; idempotent; allowed while paused
+    # S7-12 (ADR 0082)
+    def audio_state(self) -> 'AudioMuteState': ...  # the mute of the host alarm now (changed always False)
+    def audio_set_muted(self, muted: bool) -> 'AudioMuteState': ...  # idempotent; a host without a sound card (no AudioThread) answers muted False and changed False
     def replay_set_paused(self, paused: bool) -> 'ReplayState': ...  # ApiError STATE_CONFLICT when this host is not replaying or the replay has finished; idempotent; sends the system message
 
 class ApiError(Exception):
@@ -256,6 +259,10 @@ class ReplayState(NamedTuple):
     paused: bool
     finished: bool
     changed: bool
+class AudioMuteState(NamedTuple):   # S7-12
+    muted: bool
+    seconds_left: int
+    changed: bool
 class ReplaySpeedState(NamedTuple):   # S7-7a
     speed: int
     previous: int
@@ -302,6 +309,22 @@ async def replay_speed(body: M.ReplaySpeedReq, request: Request, op: Operator = 
     r = port.replay_set_speed(body.speed)
     if r.changed: port.audit('REPLAY_SPEED', operator_id=op.operator_id, reason='%dx to %dx' % (r.previous, r.speed))
     return M.ReplaySpeedResp(speed=r.speed, paused=r.paused, finished=r.finished)
+
+# ---- S7-12 (ADR 0082): GET /api/audio and POST /api/audio/mute ----
+@router.get('/audio', response_model=M.AudioMuteResp)
+async def audio_get(request: Request, op: Operator = Depends(current_operator)):
+    """The mute of the host alarm: {muted, seconds_left}. Read-only, any logged-in operator; the dashboard reads it after a reload and while muted, so every open screen shows the same state."""
+    r = request.app.state.port.audio_state()
+    return M.AudioMuteResp(muted=r.muted, seconds_left=r.seconds_left)
+
+@router.post('/audio/mute', response_model=M.AudioMuteResp)
+async def audio_mute(body: M.AudioMuteReq, request: Request, op: Operator = Depends(current_operator)):
+    """Mutes or unmutes the host alarm (not a toggle). Any logged-in operator may press it; it is never refused while recovering, because silencing must always work. A mute lasts at most 15 minutes.
+    One audit row (HOST_MUTE or HOST_UNMUTE) when the state changed; a repeat writes no row."""
+    port = request.app.state.port
+    r = port.audio_set_muted(body.muted)
+    if r.changed: port.audit('HOST_MUTE' if r.muted else 'HOST_UNMUTE', operator_id=op.operator_id)
+    return M.AudioMuteResp(muted=r.muted, seconds_left=r.seconds_left)
 
 # ---- S8-2 (ADR 0071): GET /api/firefighters, POST /api/firefighters and POST /api/firefighters/assign (design 3.8 addendum) ----
 # The three port methods block (the commit wait), so the routes call them in a worker thread. The audit rows carry the operator and the alias or id, never a name. A write is refused with 409 RECOVERING while the host recovers.

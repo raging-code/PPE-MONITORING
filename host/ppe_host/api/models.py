@@ -284,6 +284,11 @@ class ReplayPauseReq(_Strict):  # S7-5a: the state wanted, not a toggle, so a re
 class ReplayPauseResp(_Strict):
     paused: bool
     finished: bool
+class AudioMuteReq(_Strict):  # S7-12: the state wanted, not a toggle
+    muted: bool
+class AudioMuteResp(_Strict):
+    muted: bool
+    seconds_left: int
 class ReplaySpeedReq(_Strict):  # S7-7a: the speed wanted (1, 4 or 16 = replay.SPEEDS), not a step up or down, so a retry or a second tab changes nothing more
     speed: Literal[1, 4, 16]
     @field_validator('speed', mode='before')

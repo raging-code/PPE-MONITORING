@@ -15,7 +15,7 @@ const defaultApi = { fetchFn: authFetch, getToken: readToken };
 export function ModeBar() {
   const mode = useLive((s) => s.session?.mode), started = useLive((s) => s.session?.started_ts);
   const t = modeText(mode, started);
-  return t ? <div role="status" data-testid="mode-bar" className="bg-slate-800 px-4 py-2 text-base font-bold text-white">{t}</div> : null;
+  return t ? <div role="status" data-testid="mode-bar" className="bg-slate-800 px-4 py-1 text-sm font-bold text-white">{t}</div> : null;
 }
 
 // Stacked system banners. They never close an alert and create no alerts row; Acknowledge is offered only for host_gap and logging_fault.

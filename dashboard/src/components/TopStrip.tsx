@@ -29,10 +29,10 @@ export default function TopStrip({ fetchFn, onLogout, children }: { fetchFn?: ty
   const items = useMemo(() => openItems(alerts, episodes, nodes), [alerts, episodes, nodes]);
   return (
     <>
-      <nav aria-label="Session" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line bg-surface px-4 py-3">
+      <nav aria-label="Session" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line bg-surface px-4 py-2">
         <span className="flex items-center gap-3">
           <span aria-hidden="true" className="grid size-11 place-items-center rounded-xl bg-accent text-base font-bold text-canvas">PPE</span>
-          <span className="text-xl font-bold">{session ? (session.session_label ?? `Session ${session.session_id}`) : 'No session'}</span>
+          <span className="text-lg font-bold tracking-tight">{session ? (session.session_label ?? `Session ${session.session_id}`) : 'No session'}</span>
           {session && <span data-testid="mode-word" className="rounded-full border border-slate-600 px-3 text-base font-bold text-fg">{session.mode === 'LIVE' ? 'LIVE' : 'TEST'}</span>}
         </span>
         <span className="flex flex-wrap items-center gap-2">

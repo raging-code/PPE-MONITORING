@@ -62,5 +62,5 @@ def test_the_service_refuses_without_a_proof_and_says_no_value_and_lets_a_repeat
 def test_migration_0009_adds_the_two_empty_columns(tmp_path):
     p = tmp_path / 'live.db'; assert cli.main(['seed-roster', '--db', str(p)]) == 0; c = connect_db(p, readonly=True)
     try:
-        assert applied_versions(c)[-1] == 9 and {'consent_withdrawal_form', 'consent_withdrawal_witness'} <= {r[1] for r in c.execute('PRAGMA table_info(firefighters)')}
+        assert 9 in applied_versions(c) and {'consent_withdrawal_form', 'consent_withdrawal_witness'} <= {r[1] for r in c.execute('PRAGMA table_info(firefighters)')}
     finally: c.close()
