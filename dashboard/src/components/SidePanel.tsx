@@ -16,14 +16,17 @@ export interface SidePanelProps {
 export default function SidePanel({ node, now, detail, k, advisory, children, embedded = false }: SidePanelProps) {
   const rows = readingRows(node, now, detail, k), last = rows[rows.length - 1], adv = advisory && advisoryLine(advisory);
   const list = (
-    <dl className={cn('m-0', embedded ? 'grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-4' : 'space-y-1.5')}>
+    <dl className={cn('m-0', embedded ? 'grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line md:grid-cols-3' : 'space-y-1.5')}>
       {rows.slice(0, -1).map((r) => (
-        <div key={r.id} data-testid={`row-${r.id}`} data-tone={r.tone} className={cn('rounded-xl bg-surface-2 px-4 py-3', embedded ? 'flex flex-col gap-1' : 'flex flex-wrap items-baseline justify-between gap-x-3')}>
+        <div key={r.id} data-testid={`row-${r.id}`} data-tone={r.tone} className={cn('bg-surface-2', embedded ? 'flex min-h-[4.75rem] flex-col gap-1.5 px-5 py-4' : 'flex flex-wrap items-baseline justify-between gap-x-3 rounded-xl px-4 py-3')}>
           <dt className="text-sm font-medium text-dim">{r.label}</dt>
-          <dd className={cn('m-0 text-lg font-semibold text-fg', r.tone === 'grey' && 'text-dim text-base font-semibold', r.tone === 'warning' && 'underline decoration-2', r.tone === 'danger' && 'text-red-400')}>
+          <dd className={cn('m-0 text-[15px] font-semibold text-fg', r.tone === 'grey' && 'text-dim text-base font-semibold', r.tone === 'warning' && 'underline decoration-2', r.tone === 'danger' && 'text-red-400')}>
             <span aria-hidden="true">{r.tone === 'grey' ? '? ' : r.tone === 'warning' ? '▲ ' : r.tone === 'danger' ? '✖ ' : ''}</span>{r.text}
           </dd>
         </div>
+      ))}
+      {embedded && Array.from({ length: Math.max((3 - ((rows.length - 1) % 3)) % 3, (rows.length - 1) % 2) }, (_, i) => (
+        <div key={`fill-${i}`} aria-hidden="true" className={cn('bg-surface-2', i >= (rows.length - 1) % 2 && 'hidden md:block', i >= (3 - ((rows.length - 1) % 3)) % 3 && 'md:hidden')} />
       ))}
     </dl>
   );
@@ -38,7 +41,7 @@ export default function SidePanel({ node, now, detail, k, advisory, children, em
     <aside aria-label="Readings" data-testid="side" className={cn(embedded ? 'space-y-4 border-t border-line pt-5' : 'panel space-y-3 rounded-card border border-line p-4 sm:p-5')}>
       <h2 className="m-0 text-sm font-semibold text-dim"><span className="sr-only">{node.alias} readings</span><span aria-hidden="true">Readings</span></h2>
       {embedded
-        ? <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"><div className="space-y-3">{list}{more}</div>{chart}</div>
+        ? <div className="space-y-4">{list}{more}{chart}</div>
         : <>{list}{more}{chart}</>}
     </aside>
   );
