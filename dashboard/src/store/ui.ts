@@ -3,14 +3,17 @@
 import { createStore } from 'zustand/vanilla';
 import { useStore } from 'zustand';
 
+export type Tab = 'dashboard' | 'alerts'; // part 29.7: which tab of the live screen is open
 export interface UiState {
+  tab: Tab;
   selected: number | null;
   minimized: Record<string, string>; // card key -> card signature when minimized; a new raise or a higher level reopens it
   dismissed: Record<number, true>;
 }
-export const uiStore = createStore<UiState>(() => ({ selected: null, minimized: {}, dismissed: {} }));
+export const uiStore = createStore<UiState>(() => ({ tab: 'dashboard', selected: null, minimized: {}, dismissed: {} }));
 export const useUi = <T,>(pick: (s: UiState) => T): T => useStore(uiStore, pick);
 
+export const setTab = (tab: Tab) => uiStore.setState({ tab });
 export const selectNode = (id: number) => uiStore.setState({ selected: id });
 export const minimizeCard = (key: string, sig: string) => uiStore.setState((s) => ({ minimized: { ...s.minimized, [key]: sig } }));
 export const restoreCard = (key: string) => uiStore.setState((s) => { const m = { ...s.minimized }; delete m[key]; return { minimized: m }; });

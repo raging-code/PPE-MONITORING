@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useState } from 'react';
+import { Suspense, lazy, useCallback, useState, type ReactNode } from 'react';
 import ComponentGrid, { type GridProps } from './ComponentGrid.tsx';
 import { Boundary } from './JacketView.tsx';
 import ZoneLegend, { ZoneInfo } from './ZoneLegend.tsx';
@@ -40,7 +40,7 @@ function CoGauge({ node }: { node: GridProps['node'] }) {
 }
 
 // The stage: the jacket in the middle of the card, the CO gauge floating on its right, Front and Back at the bottom. The nine components follow under it.
-export default function JacketPanel(props: GridProps) {
+export default function JacketPanel({ children, ...props }: GridProps & { children?: ReactNode }) {
   const [draw] = useState(canDraw), [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [view, setView] = useState<{ name: ViewName; n: number }>({ name: 'front', n: 0 });
   const [focus, setFocus] = useState<ZoneId | null>(null);
@@ -83,6 +83,7 @@ export default function JacketPanel(props: GridProps) {
       ) : <CoGauge node={props.node} />}
       {!show && <ComponentGrid {...props} />}
       {draw && state === 'failed' && <p role="status" data-testid="jacket3d-fallback" className="mt-4 rounded-card border-2 border-dashed border-dim p-3 text-base font-semibold">3D view unavailable. The component rows show every state.</p>}
+      {children}
     </section>
   );
 }

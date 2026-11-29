@@ -30,7 +30,7 @@ const mkGate = () => createGate({ api: { fetchFn: (async () => ({ status: 200, j
   makeCtx: () => ({ state: 'suspended', sampleRate: 8000, destination: 'd', resume: async () => {}, createBuffer: (_c: number, n: number) => { const a = new Float32Array(n); return { getChannelData: () => a }; },
     createBufferSource: () => ({ buffer: null, loop: false, connect() {}, start() {}, stop() {} }) }) as never });
 beforeEach(() => { window.sessionStorage.clear(); wdStore.setState({ noData: false, sirenOn: false }); audioStore.setState({ unlocked: false, ctx: null }); gateStore.setState(gateStore.getInitialState());
-  uiStore.setState({ selected: null, minimized: {}, dismissed: {} }); });
+  uiStore.setState({ selected: null, minimized: {}, dismissed: {}, tab: 'dashboard' }); });
 afterEach(cleanup);
 
 describe('CO chart (3.2)', () => {
@@ -70,28 +70,31 @@ describe('CO chart (3.2)', () => {
   });
 });
 
-describe('layout (3.7): banners cannot push the readings off the screen', () => {
+describe('layout (part 29.7): one page scroll, system problems in the Alerts tab', () => {
   const full = () => { load({ banners: ALL, recovering: true, session: { session_id: 1, started_ts: 1000, mode: 'SIMULATOR', session_label: null } }, [node(1), node(2, 'DANGER')]); };
-  it('with every banner active, the frame is one window high; banners and sound bar sit in a capped header that scrolls, readings and tray sit outside it', () => {
+  it('the page scrolls as one: the frame is not clipped, the header is not capped, and the banners sit in the Alerts tab', () => {
     full(); render(<Shell {...deps()} gate={mkGate()} />);
-    const frame = screen.getByTestId('frame'), top = screen.getByTestId('top');
-    expect(frame.className).toMatch(/\bh-dvh\b/); expect(frame.className).toContain('flex-col');
-    expect(top.className).toContain('max-h-[35dvh]'); expect(top.className).toContain('overflow-y-auto'); expect(top.className).toContain('shrink-0');
-    for (const id of ['banner-base_offline', 'banner-logging_fault', 'banner-host_gap', 'banner-audio_fault', 'banner-abi_mismatch', 'banner-host_power', 'banner-recovering', 'mode-bar', 'audio-bar']) expect(top.contains(screen.getByTestId(id)), id).toBe(true);
+    const frame = screen.getByTestId('frame'), top = screen.getByTestId('top'), panel = screen.getByTestId('panel-alerts');
+    expect(frame.className).toMatch(/\bmin-h-dvh\b/); expect(frame.className).toContain('flex-col'); expect(frame.className).not.toMatch(/(^|\s)h-dvh(\s|$)/); expect(frame.className).not.toContain('overflow-hidden');
+    expect(top.className).not.toContain('max-h-'); expect(top.className).not.toContain('overflow'); expect(top.className).not.toContain('shrink-0');
+    for (const id of ['mode-bar', 'audio-bar']) expect(top.contains(screen.getByTestId(id)), id).toBe(true);
+    for (const id of ['banner-base_offline', 'banner-logging_fault', 'banner-host_gap', 'banner-audio_fault', 'banner-abi_mismatch', 'banner-host_power', 'banner-recovering']) {
+      expect(panel.contains(screen.getByTestId(id)), id).toBe(true); expect(top.contains(screen.getByTestId(id)), id).toBe(false);
+    }
     expect(top.contains(screen.getByTestId('live'))).toBe(false); expect(top.contains(screen.getByTestId('tray'))).toBe(false);
-    expect(screen.getByRole('button', { name: 'End shift' }).closest('header')).toBe(top); // End shift is in the header, above the banners
+    expect(screen.getByRole('button', { name: 'End shift' }).closest('header')).toBe(top); // End shift is in the header
   });
-  it('the readings area takes the rest of the window and scrolls inside itself', () => {
-    full(); render(<Shell {...deps()} />); const main = screen.getByRole('main');
-    for (const c of ['flex-1', 'min-h-0', 'overflow-y-auto']) expect(main.className).toContain(c);
+  it('nothing inside the page scrolls on its own: the main area and the tray carry no overflow or height cap', () => {
+    full(); render(<Shell {...deps()} />); const main = screen.getByRole('main'), tray = screen.getByTestId('tray');
+    expect(main.className).not.toContain('overflow'); expect(main.className).not.toContain('min-h-0'); expect(tray.className).not.toContain('overflow'); expect(tray.className).not.toContain('max-h-');
     expect(main.contains(screen.getByTestId('co-chart'))).toBe(true); expect(main.contains(screen.getByTestId('grid'))).toBe(true);
   });
-  it('the tray is at most 40% of the window high, scrolls inside itself, and holds danger cards first', () => {
+  it('the tray is in the Alerts tab and holds danger cards first', () => {
     load({ open_alerts: [alertBody(1, 'heat', 'WARNING', 1), alertBody(2, 'man_down', 'DANGER', 2)] }, [node(1, 'WARNING'), node(2, 'DANGER')]); render(<LiveScreen />);
-    const tray = screen.getByTestId('tray'); expect(tray.className).toContain('max-h-[40dvh]'); expect(tray.className).toContain('overflow-y-auto');
+    const tray = screen.getByTestId('tray'); expect(screen.getByTestId('panel-alerts').contains(tray)).toBe(true); expect(screen.getByTestId('panel-dashboard').contains(tray)).toBe(false);
     const cards = tray.querySelectorAll('[data-kind="responder"]'); expect(cards).toHaveLength(2);
     expect(cards[0].textContent).toContain('DANGER'); expect(cards[1].textContent).toContain('WARNING'); // the danger card is first although the warning was raised first
-    expect(screen.getByRole('main').contains(tray)).toBe(false);
+    expect(screen.getByRole('main').contains(tray)).toBe(true);
   });
   it('an empty tray takes no room', () => {
     load(); render(<LiveScreen />); const t = screen.getByTestId('tray'); expect(t.className).not.toMatch(/\bp-4\b/); expect(t.className).not.toContain('border-t-2');

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import type { Api } from '../api/actions.ts';
 import { activeMessage, addMessage, assignMessage, checkEdit, checkForm, checkWithdrawalDate, checkWithdrawalProof, downloadReadings, editFormOf, editMessage, emptyForm, getFirefighters, isWithdrawn, postActive, postAssign, postEdit, postFirefighter, postWithdraw, readingsMessage, withdrawMessage, type EditForm, type FirefighterRow, type Form } from '../api/firefighters.ts';
 import { realSaveDeps, type SaveDeps } from '../api/shift.ts';
@@ -78,8 +79,8 @@ export default function SettingsPanel({ api, onClose, saveDeps }: { api: Api; on
   const nodeAlias = (id: number | null) => (id === null ? 'none' : roster.find((r) => r.node_id === id)?.alias ?? `node ${id}`);
   const active = rows.filter((r) => r.active), nodes = roster.filter((r) => r.active);
 
-  return (
-    // S7-9 (ADR 0079): a centered pop-up over the rest of the page (dimmed and blurred), not a strip in normal flow, so Settings no longer pushes the readings down.
+  // S7-9 (ADR 0079): a centered pop-up over the rest of the page (dimmed and blurred). Part 29.7: drawn in document.body, because the blurred header made "fixed" relative to itself and clipped it to the top strip.
+  return createPortal(
     <div role="presentation" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
     <section aria-label="Settings" className="max-h-[88dvh] w-full max-w-6xl space-y-5 overflow-y-auto rounded-3xl border border-line bg-surface p-6 text-fg shadow-2xl sm:p-8">
       <div className="flex items-start justify-between gap-4"><div><h2 className="text-2xl font-bold tracking-tight">Settings</h2><p className="mt-1 text-base text-dim">Firefighters, consent records and who wears which jacket.</p></div>
@@ -189,6 +190,5 @@ export default function SettingsPanel({ api, onClose, saveDeps }: { api: Api; on
         </div>
       )}
     </section>
-    </div>
-  );
+    </div>, document.body);
 }

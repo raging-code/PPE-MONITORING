@@ -12,7 +12,7 @@ import { useWd } from '../store/watchdog.ts';
 import { useAudio } from '../audio/siren.ts'; // P22c-2: the gate and its bar
 import type { Gate } from '../audio/gate.ts';
 import AudioBar from './AudioBar.tsx'; // P22c-3: banners next
-import SystemBanners, { ModeBar } from './SystemBanners.tsx'; // P22c-4: top strip next
+import { ModeBar } from './SystemBanners.tsx'; // P22c-4: top strip next
 import ReplayBar from './ReplayBar.tsx'; // S7-5b: Pause and Resume of a REPLAY host
 import TopStrip, { defaultApi } from './TopStrip.tsx';
 import WearerConfirm from './WearerConfirm.tsx'; // S8-3b: who wears each jacket, before Start monitoring
@@ -75,7 +75,7 @@ export default function Shell({ controller, bridge, silence, fetchFn, gate }: Sh
   if (conn === 'FORBIDDEN') return <main className="p-8 text-xl">The host refused this page address. Open http://127.0.0.1:8420.</main>;
   if (conn === 'CONNECTING') return noData || wd.noData ? <NoLiveData sirenOn={wd.sirenOn} silenced={wd.noData && !wd.sirenOn} unlocked={unlocked} onSilence={silence} extra={bar} /> : <main className="p-8 text-xl">Connecting to the host...</main>;
   // The worker's verdict covers a quiet /ws/tick or a quiet data socket while this page still looks connected: the red screen goes over the live screen.
-  // Layout (3.7): one frame the height of the window. The header (buttons, banners, sound bar) is capped and scrolls inside itself, the tray is capped at 40% and
-  // scrolls inside itself, and the readings take the rest, so stacked banners can never push them off the screen.
-  return <div data-testid="frame" className="flex h-dvh flex-col overflow-hidden text-fg">{!wd.noData && <header data-testid="top" className="bar-quiet max-h-[35dvh] shrink-0 overflow-y-auto border-b border-line bg-surface/85 backdrop-blur"><TopStrip fetchFn={fetchFn} onLogout={onLogout}><ModeBar /><ReplayBar /><SystemBanners />{bar}</TopStrip></header>}<LiveScreen chipsInStrip fetchFn={fetchFn} />{wd.noData && <NoLiveData sirenOn={wd.sirenOn} silenced={!wd.sirenOn} unlocked={unlocked} onSilence={silence} extra={bar} />}</div>;
+  // Layout (part 29.7): one page scroll. The frame is at least a window high and grows with its content; the header (buttons, mode bar, sound bar) is not capped and the tray is not capped,
+  // so the whole page, top bar included, scrolls together. System banners are listed in the Alerts tab, and a sticky strip shows the worst open item on the Dashboard tab.
+  return <div data-testid="frame" className="flex min-h-dvh flex-col text-fg">{!wd.noData && <header data-testid="top" className="border-b border-line bg-surface/85 backdrop-blur"><TopStrip fetchFn={fetchFn} onLogout={onLogout}><ModeBar /><ReplayBar />{bar}</TopStrip></header>}<LiveScreen chipsInStrip fetchFn={fetchFn} />{wd.noData && <NoLiveData sirenOn={wd.sirenOn} silenced={!wd.sirenOn} unlocked={unlocked} onSilence={silence} extra={bar} />}</div>;
 }
