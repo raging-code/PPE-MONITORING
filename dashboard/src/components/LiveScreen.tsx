@@ -70,7 +70,7 @@ export default function LiveScreen({ actions = defaultActions, grid, chipsInStri
       </div>
       </main>
       {!chipsInStrip && <Chips />}
-      <section aria-label="Alerts" data-testid="tray" className={cn('max-h-[40dvh] shrink-0 space-y-4 overflow-y-auto bg-page', visible > 0 && 'border-t-2 border-card-border p-4')}>
+      <section aria-label="Alerts" data-testid="tray" className={cn('max-h-[40dvh] shrink-0 space-y-4 overflow-y-auto bg-canvas', visible > 0 && 'border-t border-line p-4')}>
         <div className="grid gap-4 md:grid-cols-3">{view.cards.filter((c) => !isMin(c)).map((c) => show(c))}</div>
         <div className="grid gap-2">{view.slim.filter((c) => !isMin(c)).map((c) => show(c, c.lines.flatMap((l) => l.ids)))}</div>
       </section>

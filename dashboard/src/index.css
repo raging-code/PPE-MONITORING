@@ -13,6 +13,14 @@
   --color-stale-text: #6b7280;
   --color-stale-fill: #e5e7eb;
   --radius-card: 14px;
+  /* S7-11 (ADR 0081): the Control Room look of the live screen. Only the live screen uses these; dialogs, login and the alert cards stay light. */
+  --color-canvas: #0b0f16;
+  --color-surface: #121926;
+  --color-surface-2: #1a2333;
+  --color-line: #1f2a3b;
+  --color-fg: #e8ecf4;
+  --color-dim: #9aa6ba;
+  --color-accent: #5b8cff;
 }
 
 body { margin: 0; background: var(--color-page); color: var(--color-ink); font-size: 16px; font-variant-numeric: tabular-nums; }

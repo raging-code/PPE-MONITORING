@@ -14,7 +14,8 @@ import NewShiftJackets from './NewShiftJackets.tsx'; // S8-6: who wears each jac
 import ShiftSummary from './ShiftSummary.tsx';
 import { BTN } from './btn.ts';
 
-const GHOST = 'min-h-11 rounded-lg border-2 border-slate-400 bg-white px-4 text-base font-semibold text-slate-900 disabled:opacity-50'; // S7-10: Sessions, Settings and Log out are secondary; End shift stays dark
+const GHOST = BTN; // S7-10/S7-11: Sessions, Settings and Log out are secondary (outlined dark); End shift is the one accent button
+const PRIMARY = 'min-h-11 rounded-lg bg-accent px-4 text-base font-bold text-canvas disabled:opacity-50';
 
 export const defaultApi = (fetchFn?: typeof fetch): Api => ({ fetchFn: fetchFn ?? authFetch, getToken: readToken });
 
@@ -28,15 +29,16 @@ export default function TopStrip({ fetchFn, onLogout, children }: { fetchFn?: ty
   const items = useMemo(() => openItems(alerts, episodes, nodes), [alerts, episodes, nodes]);
   return (
     <>
-      <nav aria-label="Session" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-card-border bg-white px-4 py-2 shadow-sm">
-        <span className="flex items-center gap-2">
-          <span className="text-lg font-bold">{session ? (session.session_label ?? `Session ${session.session_id}`) : 'No session'}</span>
-          {session && <span data-testid="mode-word" className="rounded border-2 border-ink px-2 text-base font-bold">{session.mode === 'LIVE' ? 'LIVE' : 'TEST'}</span>}
+      <nav aria-label="Session" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line bg-surface px-4 py-3">
+        <span className="flex items-center gap-3">
+          <span aria-hidden="true" className="grid size-11 place-items-center rounded-xl bg-accent text-base font-bold text-canvas">PPE</span>
+          <span className="text-xl font-bold">{session ? (session.session_label ?? `Session ${session.session_id}`) : 'No session'}</span>
+          {session && <span data-testid="mode-word" className="rounded-full border border-slate-600 px-3 text-base font-bold text-fg">{session.mode === 'LIVE' ? 'LIVE' : 'TEST'}</span>}
         </span>
         <span className="flex flex-wrap items-center gap-2">
           <button type="button" className={GHOST} aria-expanded={sessions} onClick={() => setSessions((v) => !v)}>Sessions</button>
           <button type="button" className={GHOST} aria-expanded={settings} onClick={() => setSettings((v) => !v)}>Settings</button>
-          <button type="button" className={BTN} onClick={() => setEnding(true)}>End shift</button>
+          <button type="button" className={PRIMARY} onClick={() => setEnding(true)}>End shift</button>
           {onLogout && !confirmOut && <button type="button" className={GHOST} onClick={() => setConfirmOut(true)}>Log out</button>}
           {onLogout && confirmOut && (
             <span role="group" aria-label="Confirm log out" className="flex flex-wrap items-center gap-2">

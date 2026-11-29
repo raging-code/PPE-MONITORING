@@ -26,7 +26,7 @@ export default function EventLog({ fetchFn, saveDeps }: { fetchFn?: typeof fetch
   };
   const shown = rows.slice(-SHOW_ROWS).reverse();
   return (
-    <section aria-label="Event log" data-testid="event-log" className="space-y-2 rounded-card border-2 border-card-border bg-white p-4 shadow-sm">
+    <section aria-label="Event log" data-testid="event-log" className="space-y-2 rounded-card border border-line bg-surface p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xl font-bold">Event log</h2>
         <span className="flex gap-2">
@@ -43,7 +43,7 @@ export default function EventLog({ fetchFn, saveDeps }: { fetchFn?: typeof fetch
           <table className="w-full text-left text-base">
             <thead><tr><th className="p-1">Time (Manila)</th><th className="p-1">Responder</th><th className="p-1">Event</th>{diag && <><th className="p-1">Type</th><th className="p-1">Code</th><th className="p-1">Seq</th></>}</tr></thead>
             <tbody>{shown.map((r) => (
-              <tr key={`${r.event_seq}|${r.record_type}|${r.code}|${r.node_id}`} className="border-t border-card-border">
+              <tr key={`${r.event_seq}|${r.record_type}|${r.code}|${r.node_id}`} className="border-t border-line">
                 <td className="p-1">{manilaClock(r.log_ts)}</td><td className="p-1">{aliasOf(r.node_id, nodes)}</td><td className="p-1">{rowText(r, nodes)}</td>
                 {diag && <><td className="p-1">{r.record_type}</td><td className="p-1">{r.code}</td><td className="p-1">{r.event_seq}</td></>}
               </tr>))}</tbody>

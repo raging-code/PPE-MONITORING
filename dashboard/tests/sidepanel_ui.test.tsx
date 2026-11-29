@@ -45,7 +45,7 @@ describe('side panel (3.1, 3.2)', () => {
   it('the advisory is one line with its quality as a word and dots, and a low one is grey', () => {
     load(); render(<LiveScreen />); expect(screen.queryByTestId('advisory-line')).toBeNull();
     push({ type: 'advisory', srv_seq: 1, srv_ts: 2100, node_id: 1, risk: 'ELEVATED_EXPOSURE', reasons: 'x', action: 'Review exposure', quality: 'low', source: 'table' });
-    const a = screen.getByTestId('advisory-line'); expect(a.textContent).toContain('Elevated exposure: Review exposure'); expect(a.textContent).toContain('low ●○○'); expect(a.className).toContain('text-stale-text');
+    const a = screen.getByTestId('advisory-line'); expect(a.textContent).toContain('Elevated exposure: Review exposure'); expect(a.textContent).toContain('low ●○○'); expect(a.className).toContain('text-dim');
   });
   it('a side panel that fails leaves the node cards working', () => {
     load(); const err = vi.spyOn(console, 'error').mockImplementation(() => {});
