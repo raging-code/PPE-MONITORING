@@ -19,14 +19,15 @@ export interface SceneProps {
 // One glowing marker on the coat per hardware place (part 29.4): green when fine, yellow to check, red for an alert, grey when unknown.
 // The coat hides a marker on its far side. The words and icons are in ZoneLegend, so colour is never the only sign.
 function Marker({ z, focused, onFocus }: { z: ZoneState; focused: boolean; onFocus: (id: ZoneId | null) => void }) {
-  const { gl } = useThree(), c = ZONE_LOOK[z.tone].color;
-  const click = (e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onFocus(focused ? null : z.id); };
-  const over = (e: ThreeEvent<PointerEvent>) => { e.stopPropagation(); gl.domElement.style.cursor = 'pointer'; };
-  const out = () => { gl.domElement.style.cursor = ''; };
+  const { gl } = useThree(), [hot, setHot] = useState(false), c = ZONE_LOOK[z.tone].color;
+  const fine = z.tone === 'neutral', lit = !fine || focused || hot; // a box that is fine stays invisible until pointed at or pressed; a problem is never hidden
+  const click = (e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); if (e.delta > 4) return; onFocus(focused ? null : z.id); };
+  const over = (e: ThreeEvent<PointerEvent>) => { e.stopPropagation(); setHot(true); gl.domElement.style.cursor = 'pointer'; };
+  const out = () => { setHot(false); gl.domElement.style.cursor = ''; };
   return (
     <group position={lifted(z.spot)} scale={focused ? 1.4 : 1} onClick={click} onPointerOver={over} onPointerOut={out}>
-      <mesh><sphereGeometry args={[2.7, 24, 16]} /><meshBasicMaterial color={c} transparent opacity={z.tone === 'neutral' ? 0.2 : 0.35} depthWrite={false} toneMapped={false} /></mesh>
-      <mesh><sphereGeometry args={[1.4, 24, 16]} /><meshBasicMaterial color={c} toneMapped={false} /></mesh>
+      <mesh><sphereGeometry args={[3.2, 24, 16]} /><meshBasicMaterial color={c} transparent opacity={lit ? (fine ? 0.3 : 0.4) : 0} depthWrite={false} toneMapped={false} /></mesh>
+      <mesh><sphereGeometry args={[1.4, 24, 16]} /><meshBasicMaterial color={c} transparent opacity={lit ? 1 : 0} depthWrite={false} toneMapped={false} /></mesh>
     </group>
   );
 }
@@ -65,7 +66,7 @@ function Scene({ states, focus, onFocus, view, onReady, onFail }: SceneProps) {
       <hemisphereLight args={['#ffffff', '#8a8a8a', 2.2]} />
       <directionalLight position={[30, 60, 90]} intensity={1.4} />
       <directionalLight position={[-30, 40, -90]} intensity={0.8} />
-      {model && <primitive object={model} />}
+      {model && <primitive object={model} onClick={(e: ThreeEvent<MouseEvent>) => e.stopPropagation()} onPointerOver={(e: ThreeEvent<PointerEvent>) => e.stopPropagation()} />}
       {model && zoneStates(states).map((z) => <Marker key={z.id} z={z} focused={focus === z.id} onFocus={onFocus} />)}
     </>
   );

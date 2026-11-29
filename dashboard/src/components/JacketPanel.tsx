@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useState } from 'react';
 import ComponentGrid, { type GridProps } from './ComponentGrid.tsx';
 import { Boundary } from './JacketView.tsx';
-import ZoneLegend from './ZoneLegend.tsx';
+import ZoneLegend, { ZoneInfo } from './ZoneLegend.tsx';
 import { hotspotStates } from '../jacket/hotspots.ts';
 import { zoneStates, type ZoneId } from '../jacket/zones.ts';
 import { canDraw, type ViewName } from '../jacket/placement.ts';
@@ -47,6 +47,13 @@ export default function JacketPanel(props: GridProps) {
   const onReady = useCallback(() => setState('ready'), []);
   const onFail = useCallback((why: string) => { console.warn('3D jacket unavailable:', why); setState('failed'); }, []);
   const show = draw && state !== 'failed';
+  const zones = zoneStates(hotspotStates(props.node, props.alerts, props.limits)), focusZone = zones.find((z) => z.id === focus) ?? null;
+  // Pressing a box on the back turns the jacket round to it; Front and Back still work as before.
+  const pick = (id: ZoneId | null) => {
+    setFocus(id);
+    const z = zones.find((x) => x.id === id);
+    if (z) { const side: ViewName = z.spot.pos[2] < 0 ? 'back' : 'front'; setView((v) => (v.name === side ? v : { name: side, n: v.n + 1 })); }
+  };
   return (
     <section aria-label="Jacket overview" className="panel space-y-4 rounded-card border border-line p-4 sm:p-5">
       {show ? (
@@ -55,12 +62,13 @@ export default function JacketPanel(props: GridProps) {
             <div role="img" aria-label="3D jacket" className="h-[20rem] w-full touch-none rounded-2xl bg-[radial-gradient(circle_at_50%_45%,#1d2940,#0f1623_70%)] xl:h-[27rem]">
               <Suspense fallback={<p role="status" className="p-4 text-base font-semibold">Loading 3D jacket…</p>}>
                 <Boundary key={props.node.node_id} text="3D view unavailable">
-                  <Jacket3D states={hotspotStates(props.node, props.alerts, props.limits)} focus={focus} onFocus={setFocus} view={view} onReady={onReady} onFail={onFail} />
+                  <Jacket3D states={hotspotStates(props.node, props.alerts, props.limits)} focus={focus} onFocus={pick} view={view} onReady={onReady} onFail={onFail} />
                 </Boundary>
               </Suspense>
             </div>
             <div className="mt-3 xl:absolute xl:right-4 xl:top-4 xl:mt-0"><CoGauge node={props.node} /></div>
-            <div className="mt-3 xl:absolute xl:left-4 xl:top-4 xl:mt-0"><ZoneLegend zones={zoneStates(hotspotStates(props.node, props.alerts, props.limits))} focus={focus} onFocus={setFocus} alias={props.node.alias} /></div>
+            <ZoneLegend zones={zones} focus={focus} onFocus={pick} alias={props.node.alias} />
+            {focusZone && <div className="mt-3 xl:absolute xl:left-4 xl:top-4 xl:mt-0"><ZoneInfo zone={focusZone} onClose={() => setFocus(null)} /></div>}
             <div className="mt-3 flex items-center justify-center gap-3 xl:absolute xl:bottom-3 xl:left-1/2 xl:mt-0 xl:-translate-x-1/2">
               <div className="flex gap-1 rounded-xl border border-line bg-canvas/80 p-1 backdrop-blur" role="group" aria-label="Side of the jacket">
                 {(['front', 'back'] as const).map((n) => (
@@ -69,7 +77,7 @@ export default function JacketPanel(props: GridProps) {
                 ))}
               </div>
             </div>
-            <p className="m-0 mt-2 text-center text-sm text-dim xl:absolute xl:bottom-5 xl:right-4 xl:mt-0">Drag to turn the jacket.</p>
+            <p className="m-0 mt-2 text-center text-sm text-dim xl:absolute xl:bottom-5 xl:right-4 xl:mt-0">Drag to turn the jacket. Press a box for details.</p>
           </div>
         </section>
       ) : <CoGauge node={props.node} />}
