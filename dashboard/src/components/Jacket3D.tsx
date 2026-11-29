@@ -2,19 +2,36 @@ import { useEffect, useRef, useState } from 'react';
 import { Canvas, useThree } from '@react-three/fiber';
 import type { Group } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import type { HotspotId, HotspotState } from '../jacket/hotspots.ts';
+import type { ThreeEvent } from '@react-three/fiber';
+import type { HotspotState } from '../jacket/hotspots.ts';
+import { ZONE_LOOK, zoneStates, type ZoneId, type ZoneState } from '../jacket/zones.ts';
 import { loadJacket } from '../jacket/model.ts';
-import { FOV, TARGET, cameraAt, fitDistance, type ViewName } from '../jacket/placement.ts';
+import { FOV, TARGET, cameraAt, fitDistance, lifted, type ViewName } from '../jacket/placement.ts';
 
 // The 3D jacket (design 3.1, ADR 0078; the dots removed by S7-9, ADR 0079): Three.js through React Three Fiber. It draws only when something changes
 // (a turn of the jacket, a resize), so a screen left open for a whole shift does not keep the graphics card busy. The coat itself carries no state yet;
 // states, focus and onFocus stay in the props so the rows above (hover rings a row) and a future use of the coat do not need a second change here.
 export interface SceneProps {
-  states: HotspotState[]; focus: HotspotId | null; onFocus: (id: HotspotId | null) => void;
+  states: HotspotState[]; focus: ZoneId | null; onFocus: (id: ZoneId | null) => void;
   view: { name: ViewName; n: number }; onReady: () => void; onFail: (why: string) => void;
 }
 
-function Scene({ view, onReady, onFail }: SceneProps) {
+// One glowing marker on the coat per hardware place (part 29.4): green when fine, yellow to check, red for an alert, grey when unknown.
+// The coat hides a marker on its far side. The words and icons are in ZoneLegend, so colour is never the only sign.
+function Marker({ z, focused, onFocus }: { z: ZoneState; focused: boolean; onFocus: (id: ZoneId | null) => void }) {
+  const { gl } = useThree(), c = ZONE_LOOK[z.tone].color;
+  const click = (e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); onFocus(focused ? null : z.id); };
+  const over = (e: ThreeEvent<PointerEvent>) => { e.stopPropagation(); gl.domElement.style.cursor = 'pointer'; };
+  const out = () => { gl.domElement.style.cursor = ''; };
+  return (
+    <group position={lifted(z.spot)} scale={focused ? 1.4 : 1} onClick={click} onPointerOver={over} onPointerOut={out}>
+      <mesh><sphereGeometry args={[2.7, 24, 16]} /><meshBasicMaterial color={c} transparent opacity={z.tone === 'neutral' ? 0.2 : 0.35} depthWrite={false} toneMapped={false} /></mesh>
+      <mesh><sphereGeometry args={[1.4, 24, 16]} /><meshBasicMaterial color={c} toneMapped={false} /></mesh>
+    </group>
+  );
+}
+
+function Scene({ states, focus, onFocus, view, onReady, onFail }: SceneProps) {
   const { camera, gl, invalidate, size } = useThree();
   const [model, setModel] = useState<Group | null>(null);
   const controls = useRef<OrbitControls | null>(null), last = useRef(-1);
@@ -49,6 +66,7 @@ function Scene({ view, onReady, onFail }: SceneProps) {
       <directionalLight position={[30, 60, 90]} intensity={1.4} />
       <directionalLight position={[-30, 40, -90]} intensity={0.8} />
       {model && <primitive object={model} />}
+      {model && zoneStates(states).map((z) => <Marker key={z.id} z={z} focused={focus === z.id} onFocus={onFocus} />)}
     </>
   );
 }

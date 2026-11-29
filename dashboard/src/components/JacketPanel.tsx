@@ -1,7 +1,9 @@
 import { Suspense, lazy, useCallback, useState } from 'react';
 import ComponentGrid, { type GridProps } from './ComponentGrid.tsx';
 import { Boundary } from './JacketView.tsx';
+import ZoneLegend from './ZoneLegend.tsx';
 import { hotspotStates } from '../jacket/hotspots.ts';
+import { zoneStates, type ZoneId } from '../jacket/zones.ts';
 import { canDraw, type ViewName } from '../jacket/placement.ts';
 import { limitsFrom } from '../alerts/trend.ts';
 import { levelView } from '../alerts/style.ts';
@@ -12,7 +14,6 @@ import { useLive } from '../store/live.ts';
 // draw (no WebGL, no model file, a lost context) it is replaced by one line and the rows and the gauge go on. The 3D code is loaded only when it is going to be used.
 // The coat itself carries no state for now; a later change can put a purpose on it.
 const Jacket3D = lazy(() => import('./Jacket3D.tsx'));
-const noFocus = () => {};
 const RING = 2 * Math.PI * 50;
 const TONE: Record<string, string> = { NORMAL: '#4ade80', WARNING: '#facc15', DANGER: '#f87171' };
 
@@ -42,6 +43,7 @@ function CoGauge({ node }: { node: GridProps['node'] }) {
 export default function JacketPanel(props: GridProps) {
   const [draw] = useState(canDraw), [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [view, setView] = useState<{ name: ViewName; n: number }>({ name: 'front', n: 0 });
+  const [focus, setFocus] = useState<ZoneId | null>(null);
   const onReady = useCallback(() => setState('ready'), []);
   const onFail = useCallback((why: string) => { console.warn('3D jacket unavailable:', why); setState('failed'); }, []);
   const show = draw && state !== 'failed';
@@ -50,15 +52,16 @@ export default function JacketPanel(props: GridProps) {
       {show ? (
         <section aria-label="3D jacket" data-testid="jacket3d" className="space-y-3">
           <div className="relative">
-            <div role="img" aria-label="3D jacket" className="h-[20rem] w-full touch-none rounded-2xl bg-[radial-gradient(circle_at_50%_45%,#1d2940,#0f1623_70%)] xl:h-[23rem]">
+            <div role="img" aria-label="3D jacket" className="h-[20rem] w-full touch-none rounded-2xl bg-[radial-gradient(circle_at_50%_45%,#1d2940,#0f1623_70%)] xl:h-[27rem]">
               <Suspense fallback={<p role="status" className="p-4 text-base font-semibold">Loading 3D jacket…</p>}>
                 <Boundary key={props.node.node_id} text="3D view unavailable">
-                  <Jacket3D states={hotspotStates(props.node, props.alerts, props.limits)} focus={null} onFocus={noFocus} view={view} onReady={onReady} onFail={onFail} />
+                  <Jacket3D states={hotspotStates(props.node, props.alerts, props.limits)} focus={focus} onFocus={setFocus} view={view} onReady={onReady} onFail={onFail} />
                 </Boundary>
               </Suspense>
             </div>
             <div className="mt-3 xl:absolute xl:right-4 xl:top-4 xl:mt-0"><CoGauge node={props.node} /></div>
-            <div className="mt-3 flex items-center justify-center gap-3 xl:absolute xl:bottom-3 xl:left-4 xl:mt-0 xl:justify-start">
+            <div className="mt-3 xl:absolute xl:left-4 xl:top-4 xl:mt-0"><ZoneLegend zones={zoneStates(hotspotStates(props.node, props.alerts, props.limits))} focus={focus} onFocus={setFocus} alias={props.node.alias} /></div>
+            <div className="mt-3 flex items-center justify-center gap-3 xl:absolute xl:bottom-3 xl:left-1/2 xl:mt-0 xl:-translate-x-1/2">
               <div className="flex gap-1 rounded-xl border border-line bg-canvas/80 p-1 backdrop-blur" role="group" aria-label="Side of the jacket">
                 {(['front', 'back'] as const).map((n) => (
                   <button key={n} type="button" aria-pressed={view.name === n} onClick={() => setView((v) => ({ name: n, n: v.n + 1 }))}
@@ -70,7 +73,7 @@ export default function JacketPanel(props: GridProps) {
           </div>
         </section>
       ) : <CoGauge node={props.node} />}
-      <ComponentGrid {...props} />
+      {!show && <ComponentGrid {...props} />}
       {draw && state === 'failed' && <p role="status" data-testid="jacket3d-fallback" className="mt-4 rounded-card border-2 border-dashed border-dim p-3 text-base font-semibold">3D view unavailable. The component rows show every state.</p>}
     </section>
   );
