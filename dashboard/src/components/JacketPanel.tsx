@@ -14,7 +14,6 @@ import { useLive } from '../store/live.ts';
 // draw (no WebGL, no model file, a lost context) it is replaced by one line and the rows and the gauge go on. The 3D code is loaded only when it is going to be used.
 // The coat itself carries no state for now; a later change can put a purpose on it.
 const Jacket3D = lazy(() => import('./Jacket3D.tsx'));
-const RING = 2 * Math.PI * 50;
 const TONE: Record<string, string> = { NORMAL: '#4ade80', WARNING: '#facc15', DANGER: '#f87171' };
 
 // The CO number with a ring: the ring is the share of the danger limit. Colour is the level's, and the level's icon and word are written under the number.
@@ -24,17 +23,12 @@ function CoGauge({ node }: { node: GridProps['node'] }) {
   const co = node.co_validity === 'UNRELIABLE' ? null : node.co_ppm, unreliable = co === null;
   const share = co === null ? 0 : Math.min(Math.max(co / lim.danger, 0), 1);
   return (
-    <section aria-label="Carbon monoxide" data-testid="co-gauge" className="flex items-center gap-5 rounded-3xl border border-line bg-canvas/80 p-5 xl:w-[14rem] xl:flex-col xl:gap-3 xl:text-center">
-      <svg width="88" height="88" viewBox="0 0 120 120" role="img" aria-label={unreliable ? 'CO unreliable' : `CO ${Math.round(co ?? 0)} of ${lim.danger} ppm`} className="shrink-0">
-        <circle cx="60" cy="60" r="50" fill="none" stroke="var(--color-surface-3)" strokeWidth="6" />
-        <circle cx="60" cy="60" r="50" fill="none" stroke={TONE[node.level ?? ''] ?? '#6b7484'} strokeWidth="6" strokeLinecap="round" strokeDasharray={`${share * RING} ${RING}`} transform="rotate(-90 60 60)" />
-      </svg>
-      <div>
-        <p className="m-0 text-sm font-semibold text-dim">Carbon monoxide</p>
-        <p className="m-0 mt-1 text-6xl font-extrabold leading-none tracking-tighter text-fg">{co === null ? '?' : Math.round(co)}<span className="text-lg font-semibold text-dim"> ppm</span></p>
-        <p className="mt-3 inline-flex items-center gap-1 rounded-full border border-line px-3 py-1 text-sm font-semibold text-fg/80">{lv.icon !== '•' && <span aria-hidden="true">{lv.icon} </span>}{lv.word}</p>
-        <p className="mt-3 text-sm text-dim">Warning {lim.warn} · Danger {lim.danger}</p>
-      </div>
+    <section aria-label="Carbon monoxide" data-testid="co-gauge" className="flex flex-col gap-1 xl:w-[15rem] xl:items-end xl:text-right">
+      <p className="m-0 text-sm font-semibold text-dim">Carbon monoxide</p>
+      <p role="img" aria-label={unreliable ? 'CO unreliable' : `CO ${Math.round(co ?? 0)} of ${lim.danger} ppm`} className="m-0 mt-1 text-7xl font-extrabold leading-none tracking-tighter text-fg">{co === null ? '?' : Math.round(co)}<span className="text-xl font-semibold text-dim"> ppm</span></p>
+      <div aria-hidden="true" className="mt-4 h-0.5 w-full overflow-hidden rounded-full bg-surface-3"><div className="h-full rounded-full" style={{ width: `${share * 100}%`, background: TONE[node.level ?? ''] ?? '#6b7484' }} /></div>
+      <p className="mt-3 inline-flex w-fit items-center gap-1 rounded-full border border-line px-3 py-1 text-sm font-semibold text-fg/80">{lv.icon !== '•' && <span aria-hidden="true">{lv.icon} </span>}{lv.word}</p>
+      <p className="m-0 mt-2 text-sm text-dim">Warning {lim.warn} · Danger {lim.danger}</p>
     </section>
   );
 }
@@ -59,14 +53,14 @@ export default function JacketPanel({ children, ...props }: GridProps & { childr
       {show ? (
         <section aria-label="3D jacket" data-testid="jacket3d" className="space-y-3">
           <div className="relative">
-            <div role="img" aria-label="3D jacket" className="h-[20rem] w-full touch-none rounded-2xl border border-line bg-canvas xl:h-[27rem]">
+            <div role="img" aria-label="3D jacket" className="h-[20rem] w-full touch-none rounded-2xl xl:h-[27rem]">
               <Suspense fallback={<p role="status" className="p-4 text-base font-semibold">Loading 3D jacket…</p>}>
                 <Boundary key={props.node.node_id} text="3D view unavailable">
                   <Jacket3D states={hotspotStates(props.node, props.alerts, props.limits)} focus={focus} onFocus={pick} view={view} onReady={onReady} onFail={onFail} />
                 </Boundary>
               </Suspense>
             </div>
-            <div className="mt-3 xl:absolute xl:right-4 xl:top-4 xl:mt-0"><CoGauge node={props.node} /></div>
+            <div className="mt-3 xl:absolute xl:right-8 xl:top-1/2 xl:mt-0 xl:-translate-y-1/2"><CoGauge node={props.node} /></div>
             <ZoneLegend zones={zones} focus={focus} onFocus={pick} alias={props.node.alias} />
             {focusZone && <div className="mt-3 xl:absolute xl:left-4 xl:top-4 xl:mt-0"><ZoneInfo zone={focusZone} onClose={() => setFocus(null)} /></div>}
           </div>

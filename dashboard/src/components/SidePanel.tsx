@@ -18,7 +18,7 @@ export default function SidePanel({ node, now, detail, k, advisory, children, em
   const list = (
     <dl className={cn('m-0', embedded ? 'grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-4' : 'space-y-1.5')}>
       {rows.slice(0, -1).map((r) => (
-        <div key={r.id} data-testid={`row-${r.id}`} data-tone={r.tone} className={cn('rounded-xl border border-line bg-surface-2/60 px-4 py-3', embedded ? 'flex flex-col gap-1' : 'flex flex-wrap items-baseline justify-between gap-x-3')}>
+        <div key={r.id} data-testid={`row-${r.id}`} data-tone={r.tone} className={cn('rounded-xl bg-surface-2 px-4 py-3', embedded ? 'flex flex-col gap-1' : 'flex flex-wrap items-baseline justify-between gap-x-3')}>
           <dt className="text-sm font-medium text-dim">{r.label}</dt>
           <dd className={cn('m-0 text-lg font-semibold text-fg', r.tone === 'grey' && 'text-dim text-base font-semibold', r.tone === 'warning' && 'underline decoration-2', r.tone === 'danger' && 'text-red-400')}>
             <span aria-hidden="true">{r.tone === 'grey' ? '? ' : r.tone === 'warning' ? '▲ ' : r.tone === 'danger' ? '✖ ' : ''}</span>{r.text}

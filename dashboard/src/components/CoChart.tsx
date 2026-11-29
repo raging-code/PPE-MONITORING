@@ -13,7 +13,7 @@ export default function CoChart({ alias, history, now, limits, unreliable }: CoC
   const tail = p.segments.length ? p.segments[p.segments.length - 1].split(' ').pop() : undefined;
   const end = tail ? tail.split(',').map(Number) : null; // [x %, y %] of the newest point
   return (
-    <section aria-label={`${alias} CO trend`} data-testid="co-chart" className="rounded-2xl border border-line bg-surface-2/60 p-5">
+    <section aria-label={`${alias} CO trend`} data-testid="co-chart" className="rounded-2xl bg-surface-2 p-5">
       <h2 className="m-0 text-sm font-semibold text-dim"><span className="sr-only">{alias} </span>CO, last {mins} minutes</h2>
       <p data-testid="co-now" className={p.last ? 'm-0 mt-1 text-4xl font-bold tracking-tight text-fg' : 'm-0 mt-2 text-lg font-semibold text-dim'}>{p.last ? `${p.last[1].toFixed(1)} ppm` : 'No CO readings yet'}</p>
       <div className="relative mt-8 h-32 text-accent">

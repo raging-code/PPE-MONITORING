@@ -32,7 +32,7 @@ export default function TopStrip({ fetchFn, onLogout, children }: { fetchFn?: ty
     <>
       <nav aria-label="Session" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-2">
         <span className="flex items-center gap-3">
-          <span aria-hidden="true" className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-accent to-[#5b8cff] text-sm font-bold text-canvas">PPE</span>
+          <span aria-hidden="true" className="grid size-10 place-items-center rounded-xl bg-accent text-sm font-bold text-canvas">PPE</span>
           <span className="text-lg font-bold tracking-tight">{session ? (session.session_label ?? `Session ${session.session_id}`) : 'No session'}</span>
           {session && <span data-testid="mode-word" className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-2 px-3 py-0.5 text-base font-bold text-fg"><span aria-hidden="true" className={session.mode === 'LIVE' ? 'size-2 rounded-full bg-emerald-400' : 'size-2 rounded-full bg-dim'} />{session.mode === 'LIVE' ? 'LIVE' : 'TEST'}</span>}
         </span>
