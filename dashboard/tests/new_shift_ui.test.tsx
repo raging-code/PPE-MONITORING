@@ -61,9 +61,9 @@ describe('after End shift the next shift starts from the beginning', () => {
     await firstShift(h); expect(screen.queryByText(/Jackets confirmed: FF-01 nobody/)).toBeNull(); // confirmation of nobody: the line is gone while monitoring, the check is not shown mid-shift
     await endShift();
     expect(screen.queryByText('Siren ON')).toBeNull(); expect(audioStore.getState().unlocked).toBe(false); expect(gateStore.getState().started).toBe(false);
-    expect(screen.queryByText('Browser siren off: click Start monitoring')).not.toBeNull(); expect(startBtn().disabled).toBe(true);
+    expect(screen.queryByText('Browser siren off: click Start monitoring')).toBeNull(); expect(startBtn().disabled).toBe(true);
     expect(screen.getByRole('group', { name: 'Who wears the jackets today' })).toBeTruthy(); expect(screen.queryByText(/Jackets confirmed/)).toBeNull();
-    expect(screen.queryByText('Confirm who wears the jackets first.')).not.toBeNull();
+    expect(screen.queryByText('Confirm who wears the jackets first.')).toBeNull();
     expect(endBtn().disabled).toBe(true); expect(endBtn().title).toBe('Start monitoring first');
   });
   it('a new confirmation and a new Start monitoring bring the shift back, and End shift works again', async () => {
@@ -77,7 +77,7 @@ describe('after End shift the next shift starts from the beginning', () => {
     const h = host([ROW(1, 1)]); live(false); setWearers([ROW(1, 1)]); render(<Shell {...deps()} gate={mkGate(h.fetchFn)} fetchFn={h.fetchFn} />);
     await firstShift(h);
     act(() => { liveStore.setState(apply(liveStore.getState(), system(liveStore.getState().session!.session_id + 1) as unknown as ServerMessage).state); });
-    await waitFor(() => expect(screen.queryByText('Browser siren off: click Start monitoring')).not.toBeNull());
+    await waitFor(() => expect(startBtn().disabled).toBe(true));
     expect(screen.queryByText('Siren ON')).toBeNull(); expect(startBtn().disabled).toBe(true); expect(endBtn().disabled).toBe(true); expect(liveStore.getState().monitoringActive).toBe(false);
   });
   it('the same session id again changes nothing', async () => {

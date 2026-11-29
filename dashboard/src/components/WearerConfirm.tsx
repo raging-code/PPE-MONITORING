@@ -38,12 +38,11 @@ export default function WearerConfirm({ api }: { api: Api }) {
     setWearers(l.body); setPick({}); confirmWearers();
   };
   return (
-    <div role="group" aria-label="Who wears the jackets today" className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line bg-surface px-4 py-1.5">
-      <p className="font-semibold">Who wears each jacket today? Confirm before Start monitoring.</p>
+    <div role="group" aria-label="Who wears the jackets today" className="enter flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line bg-surface px-4 py-1.5">
       <div className="flex flex-wrap items-center gap-3">
         {nodes.map((n) => (
-          <label key={n.node_id} className="flex items-center gap-2"><span className="font-semibold">{n.alias}</span>
-            <select aria-label={`Firefighter for ${n.alias}`} className={SEL} value={chosen(n.node_id)} disabled={busy} onChange={(e) => setPick((p) => ({ ...p, [n.node_id]: e.target.value }))}>
+          <label key={n.node_id} className="flex items-center gap-2">
+            <select title={n.alias} aria-label={`Firefighter for ${n.alias}`} className={SEL} value={chosen(n.node_id)} disabled={busy} onChange={(e) => setPick((p) => ({ ...p, [n.node_id]: e.target.value }))}>
               <option value="">Nobody</option>
               {optionsFor(n.node_id, ids, people, pick).map((p) => <option key={p.firefighter_id} value={String(p.firefighter_id)}>{p.alias}</option>)}
             </select>

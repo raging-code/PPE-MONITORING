@@ -30,7 +30,7 @@ body { margin: 0; background: var(--color-canvas); color: var(--color-fg); font-
 
 /* Design 3.6: the flash is a 1 Hz border pulse (under 3 per second); with reduced motion it is a steady thick border. */
 @keyframes card-flash { 0%, 100% { border-color: var(--color-card-border); } 50% { border-color: var(--flash-on, var(--color-fg)); } }
-.flash { animation: card-flash 1s linear infinite; }
+.flash { animation: card-flash 1s steps(6, end) infinite; } /* still 1 Hz: drawn in 6 steps per half second, not 60 repaints a second */
 @media (prefers-reduced-motion: reduce) { .flash { animation: none; border-color: var(--flash-on, var(--color-fg)); border-width: 6px; } }
 /* Redesign (part 29-1): one dark look on every screen, form controls and scrollbars included. */
 :root { color-scheme: dark; }
@@ -56,3 +56,26 @@ body { margin: 0; background: var(--color-canvas); color: var(--color-fg); font-
 .sleek-scroll::-webkit-scrollbar-thumb, .sleek-scroll *::-webkit-scrollbar-thumb { background: #2f343c; border: 3px solid var(--color-surface); border-radius: 999px; }
 .sleek-scroll::-webkit-scrollbar-thumb:hover, .sleek-scroll *::-webkit-scrollbar-thumb:hover { background: #4a515c; }
 @supports not selector(::-webkit-scrollbar) { .sleek-scroll, .sleek-scroll * { scrollbar-width: thin; scrollbar-color: #3a404a transparent; } }
+
+/* ui-smooth: gentle motion. It changes no data and no colour of a level. Every rule here is off when the system asks for reduced motion. */
+html { scroll-behavior: smooth; background: var(--color-canvas); }
+@layer base {
+  button, select, summary { transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, filter 0.16s ease, opacity 0.16s ease, transform 0.12s ease; }
+  button:not(:disabled):active { transform: scale(0.985); }
+}
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: none; } }
+.enter { animation: rise-in 0.38s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.enter-fade { animation: fade-in 0.3s ease-out backwards; }
+.pop { animation: pop-in 0.22s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.enter.flash { animation: rise-in 0.38s cubic-bezier(0.2, 0.7, 0.2, 1) backwards, card-flash 1s steps(6, end) infinite; }
+/* The event log is far down the page: the browser skips drawing it until it is near the screen. */
+.defer { content-visibility: auto; contain-intrinsic-size: auto 640px; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .enter, .enter-fade, .pop { animation: none; }
+  .enter.flash { animation: none; border-color: var(--flash-on, var(--color-fg)); border-width: 6px; }
+  button, select, summary { transition: none; }
+  button:not(:disabled):active { transform: none; }
+}

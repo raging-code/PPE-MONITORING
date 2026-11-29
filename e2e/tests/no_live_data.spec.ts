@@ -38,9 +38,9 @@ test('a host that never answers after login also gives NO LIVE DATA at 4 s', asy
   expect(shownAfter).toBeLessThanOrEqual(STALE_MS + 2500);
 });
 
-test('before Start monitoring the red screen says the browser siren is off', async ({ page, request }) => {
+test('before Start monitoring the red screen offers the Start monitoring button', async ({ page, request }) => {
   await signInAndWaitLive(page);
   await control(request, { mode: 'muted' });
   await expect(noLiveData(page)).toBeVisible({ timeout: 8000 });
-  await expect(noLiveData(page).getByText('Browser siren off: click Start monitoring')).toBeVisible();
+  await expect(noLiveData(page).getByRole('button', { name: 'Start monitoring', exact: true })).toBeVisible();
 });

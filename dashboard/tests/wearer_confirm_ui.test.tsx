@@ -50,7 +50,7 @@ describe('the jacket check before Start monitoring', () => {
   it('keeps Start monitoring off until the wearers are confirmed, shows aliases only, and sends no assign call when nothing changed', async () => {
     const h = host([ROW(1, 1), ROW(2, null)]); live(); setWearers([ROW(1, 1), ROW(2, null)]);
     render(<Shell {...deps()} gate={mkGate(h.fetchFn)} fetchFn={h.fetchFn} />);
-    expect(startBlocked()).toBe(true); expect(screen.queryByText('Confirm who wears the jackets first.')).not.toBeNull();
+    expect(startBlocked()).toBe(true); expect(screen.queryByText('Confirm who wears the jackets first.')).toBeNull();
     const group = screen.getByRole('group', { name: 'Who wears the jackets today' }); expect(group.textContent).not.toContain('Person 1');
     expect((within(group).getByLabelText('Firefighter for FF-01') as HTMLSelectElement).value).toBe('1');
     await act(async () => { fireEvent.click(within(group).getByRole('button', { name: 'Confirm who wears the jackets' })); });

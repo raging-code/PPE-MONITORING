@@ -11,7 +11,7 @@ test('Start monitoring is one click: it unlocks the siren and tells the host', a
   const bar = page.getByTestId('audio-bar');
   const start = bar.getByRole('button', { name: 'Start monitoring', exact: true });
 
-  await expect(bar.getByText('Browser siren off: click Start monitoring')).toBeVisible();
+  await expect(bar.getByText('Browser siren off: click Start monitoring')).toHaveCount(0);
   await expect(bar.getByRole('button', { name: 'Test sound' })).toHaveCount(0);
   await expect(bar.getByText('Play the test sound first.')).toHaveCount(0);
   await expect(start).toBeEnabled();

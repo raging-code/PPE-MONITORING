@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type ComponentType } from 'react';
+import { memo, useEffect, useMemo, type ComponentType } from 'react';
 import { CONSTANTS } from '../gen/constants.ts';
 import { ackTargets, overlayAcks, pendingIds, pruneAcks } from '../alerts/ack.ts';
 import { badgesFor, trayOrder } from '../alerts/rules.ts';
@@ -15,13 +15,15 @@ import { useAlertSummary } from './AlertStrip.tsx'; // the Alerts tab and the st
 import CoChart from './CoChart.tsx';
 import Chips from './Chips.tsx';
 import SidePanel from './SidePanel.tsx';
-import EventLog from './EventLog.tsx';
+import EventLogBase from './EventLog.tsx';
 import type { SaveDeps } from '../api/shift.ts';
 import { limitsFrom } from '../alerts/trend.ts';
 import CardActions from './CardActions.tsx';
 import type { GridProps } from './ComponentGrid.tsx';
 import NodeCard from './NodeCard.tsx'; // P22c-3: the never-heard card
 import { useWearers } from '../store/wearers.ts'; // S8-2b: the alias of the firefighter on each jacket
+
+const EventLog = memo(EventLogBase); // ui-smooth: a new reading does not redraw the log (it has its own data)
 
 // Node cards, chips of minimized alerts and the tray. Part 29.7: two tabs under one page scroll. Dashboard holds the responders, the jacket with its readings and the event log.
 // Alerts holds the system problems and the tray of alert cards (danger first). While Dashboard is open, a strip that sticks to the top of the window shows the worst open item
@@ -91,7 +93,7 @@ export default function LiveScreen({ actions = defaultActions, grid, chipsInStri
           {sum.count === 0 && visible === 0 && <p data-testid="alerts-clear" className="m-0 rounded-2xl border border-line bg-surface p-5 text-center text-lg font-semibold"><span aria-hidden="true">✓ </span>No open alerts or system problems</p>}
         </aside>
       </div>
-      <Boundary text="Event log unavailable"><EventLog fetchFn={fetchFn} saveDeps={saveDeps} /></Boundary>
+      <div className="defer"><Boundary text="Event log unavailable"><EventLog fetchFn={fetchFn} saveDeps={saveDeps} /></Boundary></div>
       </div>
       </main>
     </div>

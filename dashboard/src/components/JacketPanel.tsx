@@ -69,12 +69,14 @@ export default function JacketPanel({ children, ...props }: GridProps & { childr
             <div role="img" aria-label="3D jacket" className="h-[19rem] w-full touch-none rounded-2xl xl:h-[22rem]">
               <Suspense fallback={<p role="status" className="p-4 text-base font-semibold">Loading 3D jacket…</p>}>
                 <Boundary key={props.node.node_id} text="3D view unavailable">
-                  <Jacket3D states={states} focus={focus} onFocus={pick} view={view} onReady={onReady} onFail={onFail} />
+                  <div className={`h-full w-full transition-opacity duration-700 ease-out motion-reduce:transition-none ${state === 'ready' ? 'opacity-100' : 'opacity-0'}`}>
+                    <Jacket3D states={states} focus={focus} onFocus={pick} view={view} onReady={onReady} onFail={onFail} />
+                  </div>
                 </Boundary>
               </Suspense>
             </div>
             <ZoneLegend zones={zones} focus={focus} onFocus={pick} alias={props.node.alias} />
-            {focusZone && <div className="mt-3 xl:absolute xl:left-4 xl:top-4 xl:mt-0"><ZoneInfo zone={focusZone} onClose={() => setFocus(null)} /></div>}
+            {focusZone && <div className="enter mt-3 xl:absolute xl:left-4 xl:top-4 xl:mt-0"><ZoneInfo zone={focusZone} onClose={() => setFocus(null)} /></div>}
           </div>
           <CoGauge node={props.node} />
         </section>

@@ -39,7 +39,7 @@ describe('the sound bar when the host is already monitoring (page reloaded or a 
   });
   it('a host that is not monitoring yet still shows the Start monitoring step', () => {
     live(false); const { gate } = mkGate(); render(<Shell {...deps()} gate={gate} />);
-    expect(screen.queryByText('Browser siren off: click Start monitoring')).not.toBeNull();
+    expect(screen.queryByText('Browser siren off: click Start monitoring')).toBeNull();
     expect(screen.getByRole('button', { name: 'Start monitoring' })).not.toBeNull();
   });
 });

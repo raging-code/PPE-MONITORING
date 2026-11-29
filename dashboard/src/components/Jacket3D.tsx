@@ -1,6 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import type { Group, Object3D, WebGLRendererParameters } from 'three';
+import type { Group, MeshBasicMaterial, Object3D, WebGLRendererParameters } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import type { ThreeEvent } from '@react-three/fiber';
 import type { HotspotState } from '../jacket/hotspots.ts';
@@ -24,21 +24,37 @@ const CAMERA = { fov: FOV, position: [0, 25, 100] as [number, number, number] };
 const GL: WebGLRendererParameters = { antialias: true, powerPreference: 'high-performance', stencil: false };
 const STYLE = { touchAction: 'none' } as const;
 const TURN_MS = 600; // a turn to the other side of the jacket
+const EASE = 14; // how quickly a marker settles on its new size and glow (per second); 1 / 14 s is about a tenth of a second
 const DRAG_SHARP = 0.65; // while turning by hand, draw at this share of the screen's pixel density (never below 1)
 
 // One glowing marker on the coat per hardware place (part 29.4): green when fine, yellow to check, red for an alert, grey when unknown.
 // The coat hides a marker on its far side. The words and icons are in ZoneLegend, so colour is never the only sign.
 function Marker({ z, focused, onFocus }: { z: ZoneState; focused: boolean; onFocus: (id: ZoneId | null) => void }) {
-  const { gl, camera } = useThree(), [hot, setHot] = useState(false), c = ZONE_LOOK[z.tone].color;
+  const { gl, camera, invalidate } = useThree(), [hot, setHot] = useState(false), c = ZONE_LOOK[z.tone].color;
+  // The size and the glow ease to where they should be (ui-smooth) instead of jumping. They are set on the objects, not as props, so React never resets them mid-way.
+  const grp = useRef<Group>(null), halo = useRef<MeshBasicMaterial>(null), core = useRef<MeshBasicMaterial>(null), now = useRef({ s: 1, h: 0, c: 0 });
+  const calm = useRef(typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const seen = () => facing(z.spot, [camera.position.x, camera.position.y, camera.position.z]); // a marker on the far side of the coat cannot be pointed at
   const fine = z.tone === 'neutral', lit = !fine || focused || hot; // a box that is fine stays invisible until pointed at or pressed; a problem is never hidden
   const click = (e: ThreeEvent<MouseEvent>) => { if (!seen()) return; e.stopPropagation(); if (e.delta > 4) return; onFocus(focused ? null : z.id); };
   const over = (e: ThreeEvent<PointerEvent>) => { if (!seen()) return; e.stopPropagation(); setHot(true); gl.domElement.style.cursor = 'pointer'; };
   const out = () => { setHot(false); gl.domElement.style.cursor = ''; };
+  const goal = { s: focused ? 1.4 : 1, h: lit ? (fine ? 0.3 : 0.4) : 0, c: lit ? 1 : 0 };
+  useEffect(() => { invalidate(); }, [goal.s, goal.h, goal.c, invalidate]);
+  useFrame((_, dt) => {
+    const a = now.current, k = calm.current ? 1 : 1 - Math.exp(-EASE * Math.min(dt, 0.1));
+    a.s += (goal.s - a.s) * k; a.h += (goal.h - a.h) * k; a.c += (goal.c - a.c) * k;
+    const done = Math.abs(goal.s - a.s) < 0.002 && Math.abs(goal.h - a.h) < 0.002 && Math.abs(goal.c - a.c) < 0.002;
+    if (done) { a.s = goal.s; a.h = goal.h; a.c = goal.c; }
+    grp.current?.scale.setScalar(a.s);
+    if (halo.current) halo.current.opacity = a.h;
+    if (core.current) core.current.opacity = a.c;
+    if (!done) invalidate();
+  });
   return (
-    <group position={lifted(z.spot)} scale={focused ? 1.4 : 1} onClick={click} onPointerOver={over} onPointerOut={out}>
-      <mesh><sphereGeometry args={[3.2, 24, 16]} /><meshBasicMaterial color={c} transparent opacity={lit ? (fine ? 0.3 : 0.4) : 0} depthWrite={false} toneMapped={false} /></mesh>
-      <mesh><sphereGeometry args={[1.4, 24, 16]} /><meshBasicMaterial color={c} transparent opacity={lit ? 1 : 0} depthWrite={false} toneMapped={false} /></mesh>
+    <group ref={grp} position={lifted(z.spot)} onClick={click} onPointerOver={over} onPointerOut={out}>
+      <mesh><sphereGeometry args={[3.2, 24, 16]} /><meshBasicMaterial ref={halo} color={c} transparent opacity={0} depthWrite={false} toneMapped={false} /></mesh>
+      <mesh><sphereGeometry args={[1.4, 24, 16]} /><meshBasicMaterial ref={core} color={c} transparent opacity={0} depthWrite={false} toneMapped={false} /></mesh>
     </group>
   );
 }

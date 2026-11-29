@@ -1,4 +1,4 @@
-import { useState, type PointerEvent } from 'react';
+import { useMemo, useState, type PointerEvent } from 'react';
 import type { TrendLimits } from '../alerts/trend.ts';
 import { plot, TREND_WINDOW_MS } from '../alerts/trend.ts';
 
@@ -10,10 +10,15 @@ const LINE = { x1: 0, x2: 100, vectorEffect: 'non-scaling-stroke', strokeDasharr
 // 30 minutes in ppm with dotted lines at the warning and danger limits. Moving over the chart shows the reading at that minute. Tier 1 has no forecast line.
 // The line is the accent ink because the chart is a history, not a state: level colour stays on the cards. Labels are HTML, so they stay at 14 px or more.
 export default function CoChart({ alias, history, now, limits, unreliable }: CoChartProps) {
-  const p = plot(history, now, limits), mins = TREND_WINDOW_MS / 60000, from = now - TREND_WINDOW_MS;
-  const pts = (history ?? []).filter((q) => Number.isFinite(q[0]) && Number.isFinite(q[1]) && q[0] >= from && q[0] <= now).map((q) => [q[0], Math.min(Math.max(q[1], 0), limits.clampMax)]);
-  const top = Math.max(limits.danger, ...pts.map((q) => q[1])), yOf = (ppm: number) => 4 + (1 - ppm / top) * 92; // the same scale as plot() in alerts/trend.ts
-  const peak = Math.max(0, ...pts.map((q) => q[1])), avg = pts.length ? pts.reduce((a, q) => a + q[1], 0) / pts.length : 0;
+  const mins = TREND_WINDOW_MS / 60000, from = now - TREND_WINDOW_MS;
+  // ui-smooth: worked out once per reading; moving the mouse over the chart only changes the hover and reuses these.
+  const { p, pts, top, peak, avg } = useMemo(() => {
+    const p = plot(history, now, limits), lo = now - TREND_WINDOW_MS;
+    const pts = (history ?? []).filter((q) => Number.isFinite(q[0]) && Number.isFinite(q[1]) && q[0] >= lo && q[0] <= now).map((q) => [q[0], Math.min(Math.max(q[1], 0), limits.clampMax)]);
+    const top = Math.max(limits.danger, ...pts.map((q) => q[1])), peak = Math.max(0, ...pts.map((q) => q[1])), avg = pts.length ? pts.reduce((a, q) => a + q[1], 0) / pts.length : 0;
+    return { p, pts, top, peak, avg };
+  }, [history, now, limits]);
+  const yOf = (ppm: number) => 4 + (1 - ppm / top) * 92; // the same scale as plot() in alerts/trend.ts
   const [hov, setHov] = useState<number | null>(null);
   const h = hov !== null && hov < pts.length ? pts[hov] : null, hx = h ? ((h[0] - from) / TREND_WINDOW_MS) * 100 : 0, ago = h ? Math.round((now - h[0]) / 60000) : 0;
   const tail = p.segments.length ? p.segments[p.segments.length - 1].split(' ').pop() : undefined;
