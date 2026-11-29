@@ -6,7 +6,7 @@ import { useLive } from '../store/live.ts';
 import { setWearers } from '../store/wearers.ts';
 import { BTN } from './btn.ts';
 
-const FIELD = 'min-h-11 w-full rounded border-2 border-card-border bg-white px-2 text-base';
+const FIELD = 'min-h-11 w-full rounded-xl border border-line bg-surface-2 px-3 text-base text-fg focus:border-accent focus:outline-none';
 const pad = (n: number) => String(n).padStart(2, '0');
 export const localToday = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 type Load = { kind: 'loading' } | { kind: 'ok' } | { kind: 'failed'; text: string };
@@ -80,9 +80,9 @@ export default function SettingsPanel({ api, onClose, saveDeps }: { api: Api; on
   return (
     // S7-9 (ADR 0079): a centered pop-up over the rest of the page (dimmed and blurred), not a strip in normal flow, so Settings no longer pushes the readings down.
     <div role="presentation" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-    <section aria-label="Settings" className="max-h-[85dvh] w-full max-w-3xl space-y-3 overflow-y-auto rounded-card border-2 border-card-border bg-white p-3 shadow-lg">
+    <section aria-label="Settings" className="max-h-[85dvh] w-full max-w-4xl space-y-6 overflow-y-auto rounded-3xl border border-line bg-surface p-6 text-fg shadow-2xl">
       <div className="flex items-center justify-between"><h2 className="text-xl font-bold">Settings</h2>
-        <button type="button" aria-label="Close settings" className="flex size-11 items-center justify-center rounded-lg border-2 border-card-border text-xl font-bold text-ink" onClick={onClose}>✕</button>
+        <button type="button" aria-label="Close settings" className="flex size-11 items-center justify-center rounded-xl border border-line bg-surface-2 text-xl font-bold text-fg hover:bg-surface-3" onClick={onClose}>✕</button>
       </div>
       {note && <p role="status" className="text-base font-semibold">{note}</p>}
       {load.kind === 'loading' && <p className="text-base">Loading firefighters...</p>}
@@ -101,7 +101,7 @@ export default function SettingsPanel({ api, onClose, saveDeps }: { api: Api; on
               </div>
             )}
             {confirming && (
-              <div role="alertdialog" aria-label={`Withdraw consent for ${confirming.alias}`} className="space-y-2 rounded border-2 border-card-border p-2">
+              <div role="alertdialog" aria-label={`Withdraw consent for ${confirming.alias}`} className="space-y-3 rounded-2xl border border-line bg-surface-2 p-4">
                 <p className="text-base font-semibold">Withdraw consent for {confirming.alias}? {confirming.alias} is set inactive, stops wearing a jacket and is left out of the readings download. The profile stays as the record. This cannot be undone here.</p>
                 <label className="block text-base">Date consent was withdrawn (leave empty for today)<input type="date" className={FIELD} value={withdrawDate} max={localToday()} min={new Date(confirming.consent_ts).toISOString().slice(0, 10)} disabled={busy} onChange={(e) => setWithdrawDate(e.target.value)} /></label>
                 <label className="block text-base">Withdrawal form reference<input type="text" className={FIELD} value={withdrawForm} maxLength={40} disabled={busy} onChange={(e) => setWithdrawForm(e.target.value)} /></label>
@@ -171,7 +171,7 @@ export default function SettingsPanel({ api, onClose, saveDeps }: { api: Api; on
                   <select aria-label="Sex (optional)" className={FIELD} value={form.sex} onChange={(e) => set('sex', e.target.value as Form['sex'])}><option value="">Not stated</option><option value="F">F</option><option value="M">M</option><option value="X">X</option></select>
                 </label>
                 <label className="block text-base">Years of service (optional)<input className={FIELD} inputMode="decimal" value={form.years} onChange={(e) => set('years', e.target.value)} /></label>
-                <fieldset className="space-y-2 rounded border-2 border-card-border p-2 md:col-span-2">
+                <fieldset className="space-y-3 rounded-2xl border border-line bg-surface-2 p-4 md:col-span-2">
                   <legend className="px-1 text-base font-bold">Consent</legend>
                   <label className="flex items-center gap-2 text-base"><input type="checkbox" className="size-6" checked={form.consent} onChange={(e) => set('consent', e.target.checked)} />Consent given: the firefighter signed the consent form</label>
                   <div className="grid gap-3 md:grid-cols-3">

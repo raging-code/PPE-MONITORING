@@ -16,7 +16,7 @@ export default function SessionsPanel({ api, onClose }: { api: Api; onClose: () 
   }, [api]);
   useEffect(() => { void run(); }, [run]);
   return (
-    <section aria-label="Sessions" className="space-y-2 border-b-2 border-card-border bg-white p-3">
+    <section aria-label="Sessions" className="space-y-2 border-b border-line bg-surface p-4 text-fg">
       <div className="flex items-center justify-between"><h2 className="text-xl font-bold">Sessions</h2><button type="button" className={BTN} onClick={onClose}>Close sessions</button></div>
       {load.kind === 'loading' && <p className="text-base">Loading sessions...</p>}
       {load.kind === 'failed' && <p role="status" className="text-base font-semibold">{load.text} <button type="button" className={BTN} onClick={() => { void run(); }}>Try again</button></p>}

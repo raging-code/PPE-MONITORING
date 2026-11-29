@@ -11,7 +11,7 @@ export default function NewShiftJackets({ api, onClose }: { api: Api; onClose: (
   useEffect(() => { if (!blocked) onClose(); }, [blocked, onClose]);
   if (!blocked) return null;
   return (
-    <section aria-label="New shift jackets" className="space-y-2 border-b-2 border-slate-400 bg-slate-100 px-4 py-2 text-base text-slate-900">
+    <section aria-label="New shift jackets" className="space-y-2 border-b border-line bg-surface-2 px-4 py-3 text-base text-fg">
       <p className="font-semibold">The shift has ended and every jacket was taken off. Until you confirm who wears each jacket, the readings are not linked to a person.</p>
       <WearerConfirm api={api} />
       <button type="button" className={BTN} onClick={onClose}>Not now</button>

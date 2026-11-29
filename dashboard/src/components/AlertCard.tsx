@@ -15,7 +15,7 @@ export interface AlertCardProps {
 }
 const LABEL = { slim: 'estimate', unauth: 'unverified' } as const;
 const FLASH: Record<string, string> = { WARNING: 'var(--color-level-warning)', DANGER: 'var(--color-level-danger)' };
-const BTN = 'min-h-11 rounded-lg bg-slate-800 px-4 text-base font-semibold text-white';
+const BTN = 'min-h-11 rounded-xl border border-line bg-surface-2 px-4 text-base font-semibold text-fg hover:bg-surface-3';
 
 export default function AlertCard({ card, nodes, onSelect, onMinimize, onDismiss, actions, pendingIds }: AlertCardProps) {
   const [open, setOpen] = useState(false);
@@ -27,22 +27,22 @@ export default function AlertCard({ card, nodes, onSelect, onMinimize, onDismiss
   return (
     // biome-ignore lint/a11y/useKeyWithClickEvents: mouse shortcut only; the keyboard path is the heading button below
     <section data-testid={`card-${card.key}`} data-kind={card.kind} onClick={() => card.node_id !== null && onSelect(card.node_id)}
-      style={flash ? ({ '--flash-on': FLASH[card.level] ?? 'var(--color-ink)' } as CSSProperties) : undefined}
-      className={cn('rounded-card border-2 bg-white p-4 shadow-sm', quiet ? 'border-dashed border-stale-text' : 'border-card-border', flash && 'flash')}>
+      style={flash ? ({ '--flash-on': FLASH[card.level] ?? 'var(--color-fg)' } as CSSProperties) : undefined}
+      className={cn('rounded-card border-2 bg-surface p-5 text-fg', quiet ? 'border-dashed border-dim' : 'border-card-border', flash && 'flash')}>
       {card.kind === 'responder'
-        ? <h3 className={cn('mb-2 rounded-lg text-xl font-bold', v.box)}>
+        ? <h3 className={cn('mb-3 rounded-xl text-xl font-bold', v.box)}>
           {nodeId === null
             ? <span className="flex min-h-11 items-center gap-2 px-3 py-1"><span aria-hidden="true">{v.icon}</span><span>{v.word}</span><span>{node?.alias ?? 'Unknown node'}</span></span>
             : <button type="button" className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 py-1 text-left font-bold" onClick={(e) => { e.stopPropagation(); onSelect(nodeId); }}><span aria-hidden="true">{v.icon}</span><span>{v.word}</span><span>{node?.alias ?? 'Unknown node'}</span></button>}
         </h3>
-        : <p className="mb-2"><span className="rounded bg-stale-fill px-2 py-1 text-sm font-semibold uppercase text-stale-text">{LABEL[card.kind]}</span></p>}
+        : <p className="mb-2"><span className="rounded-full bg-surface-2 px-3 py-1 text-sm font-semibold text-dim">{LABEL[card.kind]}</span></p>}
       <ul className="m-0 list-none space-y-1 p-0">
         {lines.map((l) => (
-          <li key={l.alert.alert_id} className={cn('text-xl font-bold', quiet && 'text-stale-text')}>
+          <li key={l.alert.alert_id} className={cn('text-xl font-bold', quiet && 'text-dim')}>
             {lineText(l.alert, node)}
-            {l.count > 1 && <span className="ml-2 rounded bg-ink px-2 text-base text-white">×{l.count}</span>}
-            {l.cleared && <span className="ml-2 text-base font-normal text-stale-text">cleared</span>}
-            {pendingIds && l.ids.some((i) => pendingIds.has(i)) && <span className="ml-2 text-base font-normal text-stale-text">ack pending</span>}
+            {l.count > 1 && <span className="ml-2 rounded-full bg-surface-2 px-2.5 text-base text-fg">×{l.count}</span>}
+            {l.cleared && <span className="ml-2 text-base font-normal text-dim">cleared</span>}
+            {pendingIds && l.ids.some((i) => pendingIds.has(i)) && <span className="ml-2 text-base font-normal text-dim">ack pending</span>}
           </li>
         ))}
       </ul>

@@ -44,7 +44,7 @@ export default function EndShiftDialog({ api, sessionId, items, onEnded, onClose
       )}
       <List title="Jackets that will be ended" rows={jackets} />
       <label className="block text-base font-semibold">Type END to confirm
-        <input type="text" value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" className="mt-1 block min-h-11 w-40 rounded-lg border-2 border-card-border px-3 text-base font-normal" />
+        <input type="text" value={text} onChange={(e) => setText(e.target.value)} autoComplete="off" className="mt-1 block min-h-11 w-40 rounded-xl border border-line bg-surface-2 px-3 text-base font-normal text-fg" />
       </label>
       {msg !== null && <p role="status" className="text-base font-semibold">{msg}</p>}
       <div className="flex flex-wrap gap-2">

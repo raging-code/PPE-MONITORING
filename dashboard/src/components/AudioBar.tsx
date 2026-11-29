@@ -2,8 +2,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useStore } from 'zustand';
 import { sirenView, type Gate } from '../audio/gate.ts';
 
-const btn = 'min-h-11 rounded-lg bg-accent px-4 text-base font-bold text-canvas disabled:opacity-50';
-const ghost = 'min-h-11 rounded-lg border border-slate-600 bg-surface-2 px-4 text-base font-bold text-fg disabled:opacity-50';
+const btn = 'min-h-11 rounded-xl bg-accent px-4 text-base font-bold text-canvas disabled:opacity-50';
+const ghost = 'min-h-11 rounded-xl border border-line bg-surface-2 px-4 text-base font-bold text-fg disabled:opacity-50';
 const SYNC_MS = 5000; // how often the host's mute is read, so every screen agrees and a mute that ran out is lifted here too
 
 // S7-9, S7-10, S7-12 (ADRs 0079, 0080, 0082): Mute is always on the right of the sound bar, whatever the siren is doing, and asks to confirm first, so a stray click while

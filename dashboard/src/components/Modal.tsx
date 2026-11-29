@@ -7,8 +7,8 @@ export default function Modal({ label, onClose, children }: { label: string; onC
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { ref.current?.querySelector<HTMLElement>('input,select,button')?.focus(); }, []);
   return createPortal(
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/50 p-4">
-      <div ref={ref} role="dialog" aria-modal="true" aria-label={label} className="max-h-[90vh] w-full max-w-xl space-y-3 overflow-auto rounded-card bg-white p-5 text-ink shadow-xl"
+    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+      <div ref={ref} role="dialog" aria-modal="true" aria-label={label} className="max-h-[90vh] w-full max-w-xl space-y-4 overflow-auto rounded-3xl border border-line bg-surface p-6 text-fg shadow-2xl"
         onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}>
         {children}
       </div>

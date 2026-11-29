@@ -15,7 +15,7 @@ import ShiftSummary from './ShiftSummary.tsx';
 import { BTN } from './btn.ts';
 
 const GHOST = BTN; // S7-10/S7-11: Sessions, Settings and Log out are secondary (outlined dark); End shift is the one accent button
-const PRIMARY = 'min-h-11 rounded-lg bg-accent px-4 text-base font-bold text-canvas disabled:opacity-50';
+const PRIMARY = 'min-h-11 rounded-xl bg-accent px-4 text-base font-bold text-canvas disabled:opacity-50';
 
 export const defaultApi = (fetchFn?: typeof fetch): Api => ({ fetchFn: fetchFn ?? authFetch, getToken: readToken });
 
@@ -29,11 +29,11 @@ export default function TopStrip({ fetchFn, onLogout, children }: { fetchFn?: ty
   const items = useMemo(() => openItems(alerts, episodes, nodes), [alerts, episodes, nodes]);
   return (
     <>
-      <nav aria-label="Session" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line bg-surface px-4 py-2">
+      <nav aria-label="Session" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line bg-surface px-6 py-3">
         <span className="flex items-center gap-3">
           <span aria-hidden="true" className="grid size-11 place-items-center rounded-xl bg-accent text-base font-bold text-canvas">PPE</span>
           <span className="text-lg font-bold tracking-tight">{session ? (session.session_label ?? `Session ${session.session_id}`) : 'No session'}</span>
-          {session && <span data-testid="mode-word" className="rounded-full border border-slate-600 px-3 text-base font-bold text-fg">{session.mode === 'LIVE' ? 'LIVE' : 'TEST'}</span>}
+          {session && <span data-testid="mode-word" className="rounded-full border border-line bg-surface-2 px-3 text-base font-bold text-fg">{session.mode === 'LIVE' ? 'LIVE' : 'TEST'}</span>}
         </span>
         <span className="flex flex-wrap items-center gap-2">
           <button type="button" className={GHOST} aria-expanded={sessions} onClick={() => setSessions((v) => !v)}>Sessions</button>

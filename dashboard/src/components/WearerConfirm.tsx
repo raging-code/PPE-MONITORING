@@ -4,7 +4,7 @@ import { assignMessage, getFirefighters, postAssign } from '../api/firefighters.
 import { useLive } from '../store/live.ts';
 import { confirmWearers, optionsFor, planConfirm, setWearers, startBlocked, useWearers } from '../store/wearers.ts';
 
-const SEL = 'min-h-11 rounded border-2 border-slate-400 bg-white px-2 text-base text-slate-900';
+const SEL = 'min-h-11 rounded-lg border border-line bg-surface-2 px-2 text-base text-fg';
 // Start monitoring step (ADR 0072): before the shift starts, the operator says who wears each jacket today, so the readings are stored against the right person.
 // The choice starts as what the host has, one press confirms it, and a change made by anyone else after that asks again. Alias only: the name is on the Settings screen.
 // It shows nothing when the host has no firefighters yet or did not answer, so Start monitoring never waits for a host that is down.

@@ -17,7 +17,7 @@ export default function Chips() {
     <nav aria-label="Minimized alerts" className="flex shrink-0 flex-wrap gap-2 px-4 py-1 empty:hidden">
       {[...view.cards, ...view.slim].filter((c) => minimized[c.key] === c.sig).map((c) => (
         <button key={c.key} type="button" data-testid={`chip-${c.key}`} onClick={() => restoreCard(c.key)}
-          className={cn('min-h-11 rounded-full border-2 px-4 text-base font-semibold', c.kind === 'responder' ? levelView(c.level).box : 'border-dashed border-stale-text bg-white text-stale-text')}>
+          className={cn('min-h-11 rounded-full border-2 px-4 text-base font-semibold', c.kind === 'responder' ? levelView(c.level).box : 'border-dashed border-dim bg-surface-2 text-dim')}>
           {chipText(c, nodes, now)}
         </button>
       ))}

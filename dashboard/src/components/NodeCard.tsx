@@ -22,7 +22,7 @@ export default function NodeCard({ node, badges, flashing, selected, onSelect, n
   return (
     <button type="button" data-testid={`node-${node.node_id}`} aria-pressed={selected} onClick={() => onSelect(node.node_id)}
       style={flashing ? ({ '--flash-on': 'var(--color-fg)' } as CSSProperties) : undefined}
-      className={cn('min-h-11 rounded-2xl border-2 px-4 py-2 text-left', v.box, selected ? 'border-fg' : 'border-transparent', flashing && 'flash')}>
+      className={cn('min-h-11 rounded-2xl border-2 px-5 py-3 text-left', v.box, selected ? 'border-fg' : 'border-transparent', flashing && 'flash')}>
       <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
         <span className="flex items-center gap-2 text-lg font-bold"><span aria-hidden="true">{v.icon}</span><span>{node.alias}</span><span>{v.word}</span></span>
         {wearer && <span className="text-base">Worn by {wearer}</span>}

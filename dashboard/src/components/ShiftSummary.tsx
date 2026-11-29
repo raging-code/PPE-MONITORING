@@ -27,7 +27,7 @@ export default function ShiftSummary({ api, closedId, backupOk, onClose, saveDep
     setCsv(r === 'saved' ? `Saved session-${closedId}.csv.` : r === 'auth' ? 'Not signed in. Log in again.' : 'The CSV could not be downloaded. Try again.');
   };
   return (
-    <section aria-label="Shift summary" className="space-y-2 border-b-2 border-card-border bg-white p-3">
+    <section aria-label="Shift summary" className="space-y-2 border-b border-line bg-surface p-4 text-fg">
       <div className="flex items-center justify-between"><h2 className="text-xl font-bold">Shift ended</h2><button type="button" className={BTN} onClick={onClose}>Close summary</button></div>
       <p className="text-base">Monitoring continues in the new session. Open alerts and episodes carried over.</p>
       <p className={cn('text-base font-semibold', !backupOk && 'text-level-danger')}>{sum ? sum.backup : backupOk ? 'Backup saved' : 'Backup FAILED. The shift data is still on the host.'}</p>
@@ -37,7 +37,7 @@ export default function ShiftSummary({ api, closedId, backupOk, onClose, saveDep
           <dt className="font-semibold">Alerts raised</dt><dd>{sum.alerts}</dd>
           <dt className="font-semibold">Unresolved episodes</dt><dd>{sum.unresolved}</dd>
           <dt className="font-semibold">Highest level</dt>
-          <dd><ul>{sum.perNode.map((n) => <li key={n.alias}>{n.alias}: {n.level === null ? <span className="text-stale-text">No warning or danger</span> : <span className={cn('rounded px-1 font-semibold', levelView(n.level).box)}>{levelView(n.level).icon} {levelView(n.level).word}</span>}</li>)}</ul></dd>
+          <dd><ul>{sum.perNode.map((n) => <li key={n.alias}>{n.alias}: {n.level === null ? <span className="text-dim">No warning or danger</span> : <span className={cn('rounded px-1 font-semibold', levelView(n.level).box)}>{levelView(n.level).icon} {levelView(n.level).word}</span>}</li>)}</ul></dd>
         </dl>
       )}
       {failed && <p role="status" className="text-base font-semibold">The figures could not be loaded. <button type="button" className={BTN} onClick={() => { void load(); }}>Try again</button></p>}
