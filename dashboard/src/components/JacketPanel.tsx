@@ -3,7 +3,7 @@ import ComponentGrid, { type GridProps } from './ComponentGrid.tsx';
 import { Boundary } from './JacketView.tsx';
 import ZoneLegend, { ZoneInfo } from './ZoneLegend.tsx';
 import { hotspotStates } from '../jacket/hotspots.ts';
-import { zoneStates, type ZoneId } from '../jacket/zones.ts';
+import { ZONES, zoneStates, type ZoneId } from '../jacket/zones.ts';
 import { canDraw, type ViewName } from '../jacket/placement.ts';
 import { limitsFrom } from '../alerts/trend.ts';
 import { levelView } from '../alerts/style.ts';
@@ -52,13 +52,13 @@ export default function JacketPanel({ children, ...props }: GridProps & { childr
   const onReady = useCallback(() => setState('ready'), []);
   const onFail = useCallback((why: string) => { console.warn('3D jacket unavailable:', why); setState('failed'); }, []);
   const show = draw && state !== 'failed';
-  const zones = zoneStates(hotspotStates(props.node, props.alerts, props.limits)), focusZone = zones.find((z) => z.id === focus) ?? null;
-  // Pressing a box on the back turns the jacket round to it; Front and Back still work as before.
-  const pick = (id: ZoneId | null) => {
+  const states = hotspotStates(props.node, props.alerts, props.limits), zones = zoneStates(states), focusZone = zones.find((z) => z.id === focus) ?? null;
+  // Pressing a box on the back turns the jacket round to it. The handler is the same function on every render (it reads the fixed ZONES list), so the 3D scene is not re-rendered by it.
+  const pick = useCallback((id: ZoneId | null) => {
     setFocus(id);
-    const z = zones.find((x) => x.id === id);
-    if (z) { const side: ViewName = z.spot.pos[2] < 0 ? 'back' : 'front'; setView((v) => (v.name === side ? v : { name: side, n: v.n + 1 })); }
-  };
+    const z = ZONES.find((x) => x.id === id);
+    if (z) { const side: ViewName = z.pos[2] < 0 ? 'back' : 'front'; setView((v) => (v.name === side ? v : { name: side, n: v.n + 1 })); }
+  }, []);
   return (
     <section aria-label="Jacket overview" className="rounded-3xl border border-line bg-surface">
       <JacketHeader node={props.node} />
@@ -69,7 +69,7 @@ export default function JacketPanel({ children, ...props }: GridProps & { childr
             <div role="img" aria-label="3D jacket" className="h-[19rem] w-full touch-none rounded-2xl xl:h-[22rem]">
               <Suspense fallback={<p role="status" className="p-4 text-base font-semibold">Loading 3D jacket…</p>}>
                 <Boundary key={props.node.node_id} text="3D view unavailable">
-                  <Jacket3D states={hotspotStates(props.node, props.alerts, props.limits)} focus={focus} onFocus={pick} view={view} onReady={onReady} onFail={onFail} />
+                  <Jacket3D states={states} focus={focus} onFocus={pick} view={view} onReady={onReady} onFail={onFail} />
                 </Boundary>
               </Suspense>
             </div>

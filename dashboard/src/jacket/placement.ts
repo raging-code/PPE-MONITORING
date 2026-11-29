@@ -40,6 +40,24 @@ export function fitDistance(width: number, height: number): number {
 }
 /** The camera position for a side of the jacket at a distance, at the height of the target. */
 export const cameraAt = (view: ViewName, dist: number): V3 => [TARGET[0], TARGET[1], TARGET[2] + (view === 'front' ? dist : -dist)];
+
+/** Where a turn of the camera to a side of the jacket starts: the angle round the target, the distance from it on the floor plane and the height.
+ *  It goes the short way round; exactly opposite (Front to Back) always turns the same way. */
+export interface Turn { a0: number; da: number; r0: number; y0: number }
+export function turnFrom(cam: V3, view: ViewName): Turn {
+  const a0 = Math.atan2(cam[0] - TARGET[0], cam[2] - TARGET[2]), a1 = view === 'front' ? 0 : Math.PI;
+  let da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0));
+  if (Math.abs(da) > Math.PI - 0.01) da = Math.PI;
+  return { a0, da, r0: Math.hypot(cam[0] - TARGET[0], cam[2] - TARGET[2]), y0: cam[1] };
+}
+/** Slow at both ends: 0 gives 0, 1 gives 1, anything outside is held at the ends. */
+export const ease = (k: number): number => { const t = Math.min(1, Math.max(0, k)); return t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2; };
+/** The camera at progress k (0 to 1) of a turn that ends at `end` (cameraAt for the side, at the fit distance). At k = 1 it is exactly `end`. */
+export function turnAt(t: Turn, end: V3, k: number): V3 {
+  if (k >= 1) return end;
+  const e = ease(k), r1 = Math.hypot(end[0] - TARGET[0], end[2] - TARGET[2]), ang = t.a0 + t.da * e, r = t.r0 + (r1 - t.r0) * e;
+  return [TARGET[0] + r * Math.sin(ang), t.y0 + (end[1] - t.y0) * e, TARGET[2] + r * Math.cos(ang)];
+}
 /** True when this browser can draw WebGL at all; jsdom (the tests) and old machines say no, and then only the rows are shown. */
 export function canDraw(): boolean {
   try {
