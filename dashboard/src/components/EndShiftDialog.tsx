@@ -18,7 +18,8 @@ function List({ title, rows }: { title: string; rows: string[] }) {
   );
 }
 
-// End shift (3.7): never blocked, never silences or hides anything. It lists every open item and the operator types END.
+// End shift (3.7): never hides anything. It lists every open item and the operator types END. The button that opens it is off while the host is not monitoring (ADR 0084).
+// ADR 0085: End shift ends monitoring. The host alarm and the alerts carry on, the browser siren of every screen goes off, and Start monitoring is pressed again for the new shift.
 export default function EndShiftDialog({ api, sessionId, items, onEnded, onClose }: EndShiftDialogProps) {
   const [text, setText] = useState(''), [busy, setBusy] = useState(false), [msg, setMsg] = useState<string | null>(null);
   const roster = useLive((s) => s.roster), byNode = useWearers((s) => s.byNode);
@@ -34,7 +35,7 @@ export default function EndShiftDialog({ api, sessionId, items, onEnded, onClose
   return (
     <Modal label="End shift" onClose={onClose}>
       <h2 className="text-xl font-bold">End shift</h2>
-      <p className="text-base">Ending the shift does not silence or hide anything. The host closes this session, saves a backup and opens a new session at once. Frames, alerts and sound continue, and open alerts and episodes carry over. Every firefighter is taken off their jacket, and you confirm who wears what for the new shift.</p>
+      <p className="text-base">Ending the shift does not hide anything. The host closes this session, saves a backup and opens a new session at once. Frames and the host alarm continue, and open alerts and episodes carry over. Monitoring ends: the browser siren goes off on every screen until you click Start monitoring for the new shift. Every firefighter is taken off their jacket, and you confirm who wears what for the new shift.</p>
       {nothingOpen(items) ? <p className="text-base font-semibold">Nothing is open right now.</p> : (
         <div className="space-y-2">
           <List title="Open alerts" rows={items.alerts} />

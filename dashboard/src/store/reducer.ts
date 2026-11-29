@@ -107,7 +107,12 @@ export function apply(s: LiveState, m: ServerMessage): { state: LiveState; resyn
       n.recovering = m.recovering;
       n.rejectedFrames = m.rejected_frames;
       n.replay = m.replay ?? null;
-      if (s.session) n.session = { ...s.session, session_id: m.session_id, mode: m.session_mode };
+      if (s.session) {
+        // ADR 0085: a different session id means End shift ran (here or on another screen). The host opens the new session with monitoring off, so this page follows it without a reload.
+        const next = m.session_id !== s.session.session_id;
+        n.session = { ...s.session, session_id: m.session_id, mode: m.session_mode, ...(next ? { session_label: null } : {}) };
+        if (next) n.monitoringActive = false;
+      }
       n.banners = {
         base_offline: m.base === 'offline', logging_fault: m.logging_fault, host_gap: m.host_gap,
         host_power: m.host_power, audio_fault: m.audio_fault, abi_mismatch: m.abi_mismatch,

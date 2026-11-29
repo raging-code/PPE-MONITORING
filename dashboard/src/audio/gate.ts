@@ -9,7 +9,7 @@ export const LOCK_NAME = 'ppe-siren-owner';
 export const TEST_TONE_HZ = 880, TEST_TONE_S = 0.4; // ADR 0020 (Proposed): no design value; the host beep and siren have their own files
 
 export interface GateCtx extends AudioCtxLike { state?: string; resume?(): Promise<void> }
-export interface SentinelLike { released?: boolean; addEventListener(type: 'release', f: () => void): void }
+export interface SentinelLike { released?: boolean; release?(): Promise<void>; addEventListener(type: 'release', f: () => void): void }
 export interface LocksLike {
   request(name: string, opts: { ifAvailable: true }, cb: (lock: unknown) => Promise<void>): Promise<unknown>;
   request(name: string, cb: (lock: unknown) => Promise<void>): Promise<unknown>;
@@ -160,6 +160,14 @@ export function createGate(p: GatePorts, o: { store?: StoreApi<GateState>; audio
     },
     dismissHidden(): void { set({ hiddenReturn: false }); },
     release(): void { hold?.(); hold = null; set({ owner: 'none' }); sync(); },
+    // ADR 0085: End shift ends monitoring on the host. This tab hands back the siren, the audio-owner lock and the screen lock and shows Start monitoring again for the new shift.
+    // The host's mute is the host's: it is left as it is.
+    endShift(): void {
+      hold?.(); hold = null;
+      const s = sentinel; sentinel = null;
+      try { void s?.release?.()?.catch(() => undefined); } catch { /* already released */ }
+      set({ started: false, hostOn: false, owner: 'none', wakeLost: false, hiddenReturn: false, msg: null }); sync();
+    },
   };
   return api;
 }

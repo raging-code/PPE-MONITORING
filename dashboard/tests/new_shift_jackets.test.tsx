@@ -3,7 +3,7 @@
 // ADR 0075 (S8-6b): End shift ends every jacket on the host, so the dashboard says so in the dialog, reloads who wears what after the shift has ended, and asks who wears each jacket in the new shift.
 // The question never blocks anything and goes away when it is answered or dismissed. A host with no firefighters, or one that does not answer, gets no question.
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup, act, within, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, act, within } from '@testing-library/react';
 import TopStrip from '../src/components/TopStrip.tsx';
 import { liveStore } from '../src/store/live.ts';
 import { confirmWearers, setWearers, wearerStore } from '../src/store/wearers.ts';
@@ -36,7 +36,7 @@ async function endShift() {
   fireEvent.change(screen.getByLabelText('Type END to confirm'), { target: { value: 'END' } });
   await act(async () => { fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'End shift' })); });
 }
-beforeEach(() => { liveStore.setState(apply(initialState('CONNECTING'), snapshot() as unknown as ServerMessage).state); wearerStore.setState({ byNode: {}, people: null, confirmedSig: null }); });
+beforeEach(() => { liveStore.setState(apply(initialState('CONNECTING'), snapshot({ monitoring_active: true }) as unknown as ServerMessage).state); wearerStore.setState({ byNode: {}, people: null, confirmedSig: null }); });
 afterEach(cleanup);
 
 describe('the End shift dialog', () => {
@@ -52,28 +52,20 @@ describe('the End shift dialog', () => {
 });
 
 describe('after End shift', () => {
-  it('reloads who wears what and asks who wears each jacket in the new shift; the card of the old wearer is empty', async () => {
+  it('reloads who wears what: the card of the old wearer is empty, and no box of its own opens', async () => {
     confirmedShift([ROW]); const h = host([ROW]); render(<TopStrip fetchFn={h.fetchFn} />); await endShift();
-    const ask = await screen.findByRole('region', { name: 'New shift jackets' });
+    await screen.findByRole('region', { name: 'Shift summary' });
     expect(h.calls.map((c) => c.url)).toEqual(expect.arrayContaining(['/api/session/end', '/api/firefighters'])); expect(wearerStore.getState().byNode).toEqual({});
-    expect(ask.textContent).toContain('every jacket was taken off'); expect(within(ask).getByRole('group', { name: 'Who wears the jackets today' })).toBeTruthy();
+    expect(screen.queryByRole('region', { name: 'New shift jackets' })).toBeNull(); expect(screen.queryByRole('group', { name: 'Who wears the jackets today' })).toBeNull();
   });
-  it('confirming puts the person back on the jacket through /assign and the question goes away', async () => {
-    confirmedShift([ROW]); const h = host([ROW]); render(<TopStrip fetchFn={h.fetchFn} />); await endShift(); await screen.findByRole('region', { name: 'New shift jackets' });
-    fireEvent.change(screen.getByLabelText('Firefighter for FF-01'), { target: { value: '1' } });
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Confirm who wears the jackets' })); });
-    await waitFor(() => expect(screen.queryByRole('region', { name: 'New shift jackets' })).toBeNull());
-    expect(h.calls.filter((c) => c.url === '/api/firefighters/assign').map((c) => c.body)).toEqual([{ node_id: 1, firefighter_id: 1 }]); expect(wearerStore.getState().byNode).toEqual({ 1: 'FFR-01' });
+  it('follows the host: the new session id, no label, not monitoring, End shift off again', async () => {
+    confirmedShift([ROW]); liveStore.setState((s) => ({ session: { ...s.session!, session_label: 'night shift' } })); const h = host([ROW]); render(<TopStrip fetchFn={h.fetchFn} />); await endShift();
+    await screen.findByRole('region', { name: 'Shift summary' });
+    expect(liveStore.getState().session).toMatchObject({ session_id: 2, session_label: null }); expect(liveStore.getState().monitoringActive).toBe(false);
+    const end = screen.getByRole('button', { name: 'End shift' }) as HTMLButtonElement; expect(end.disabled).toBe(true); expect(end.title).toBe('Start monitoring first');
   });
-  it('Not now closes the question and nothing is sent; the readings stay unlinked', async () => {
-    confirmedShift([ROW]); const h = host([ROW]); render(<TopStrip fetchFn={h.fetchFn} />); await endShift(); await screen.findByRole('region', { name: 'New shift jackets' });
-    fireEvent.click(screen.getByRole('button', { name: 'Not now' })); expect(screen.queryByRole('region', { name: 'New shift jackets' })).toBeNull();
-    expect(h.calls.some((c) => c.url === '/api/firefighters/assign')).toBe(false);
-  });
-  it('a host with no firefighters, or one that does not answer the list, gets no question', async () => {
-    const h = host([]); render(<TopStrip fetchFn={h.fetchFn} />); await endShift(); await screen.findByRole('region', { name: 'Shift summary' });
-    expect(screen.queryByRole('region', { name: 'New shift jackets' })).toBeNull(); cleanup();
-    confirmedShift([ROW]); const g = host([ROW], { status: 500 }); render(<TopStrip fetchFn={g.fetchFn} />); await endShift(); await screen.findByRole('region', { name: 'Shift summary' });
-    expect(screen.queryByRole('region', { name: 'New shift jackets' })).toBeNull();
+  it('a host that does not answer the list still ends monitoring on this screen', async () => {
+    confirmedShift([ROW]); const g = host([ROW], { status: 500 }); render(<TopStrip fetchFn={g.fetchFn} />); await endShift();
+    await screen.findByRole('region', { name: 'Shift summary' }); expect(liveStore.getState().monitoringActive).toBe(false);
   });
 });

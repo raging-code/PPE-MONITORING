@@ -122,3 +122,18 @@ describe('Hidden tab (3.7)', () => {
     t.gate.dismissHidden(); expect(t.store.getState().hiddenReturn).toBe(false);
   });
 });
+
+describe('endShift (ADR 0085)', () => {
+  it('hands back the siren, the audio-owner lock and the screen lock, so the bar shows Start monitoring again; a second Start monitoring works', async () => {
+    const locks = new FakeLocks(), wake = new FakeWake(); const t = tab({ locks, wake }); const release = vi.fn(async () => undefined); wake.sentinel = { ...wake.sentinel, release } as typeof wake.sentinel;
+    await t.gate.startMonitoring(); await Promise.resolve();
+    expect(t.store.getState()).toMatchObject({ started: true, hostOn: true, owner: 'me' }); expect(t.audio.getState().unlocked).toBe(true); expect(locks.held).toBe(true);
+    t.gate.endShift(); await Promise.resolve(); await Promise.resolve();
+    expect(t.store.getState()).toMatchObject({ started: false, hostOn: false, owner: 'none', msg: null }); expect(sirenView(t.store.getState())).toBe('locked');
+    expect(t.audio.getState().unlocked).toBe(false); expect(locks.held).toBe(false); expect(release).toHaveBeenCalled();
+    await t.gate.startMonitoring(); expect(t.store.getState()).toMatchObject({ started: true, hostOn: true, owner: 'me' }); expect(t.audio.getState().unlocked).toBe(true);
+  });
+  it('leaves the mute as it is, and is safe before any start and without locks', () => {
+    const t = tab(); t.gate.mute(); t.gate.endShift(); expect(t.store.getState().muted).toBe(true); expect(() => t.gate.endShift()).not.toThrow();
+  });
+});

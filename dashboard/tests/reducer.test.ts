@@ -89,3 +89,14 @@ describe('reducer (design 3.8)', () => {
     expect(s.lastSrvTs).toBe(2000);
   });
 });
+
+describe('a system message with a new session id (ADR 0085: End shift ran, here or on another screen)', () => {
+  const sys = (id: number) => ({ v: 1, type: 'system', srv_seq: 1, srv_ts: 3000, base: 'ok', recovering: false, session_id: id, session_mode: 'LIVE', rejected_frames: 0, logging_fault: false, host_gap: null, host_power: 'ok', audio_fault: false, abi_mismatch: false, banner: null, acknowledged_ts: null }) as unknown as ServerMessage;
+  const start = () => apply(initialState('CONNECTING'), snapshot({ monitoring_active: true, session: { session_id: 4, started_ts: 1, mode: 'LIVE', session_label: 'night shift' } }) as unknown as ServerMessage).state;
+  it('ends monitoring and drops the label of the old shift', () => {
+    const { state } = apply(start(), sys(5)); expect(state.monitoringActive).toBe(false); expect(state.session).toMatchObject({ session_id: 5, session_label: null });
+  });
+  it('the same session id keeps monitoring and the label', () => {
+    const { state } = apply(start(), sys(4)); expect(state.monitoringActive).toBe(true); expect(state.session).toMatchObject({ session_id: 4, session_label: 'night shift' });
+  });
+});

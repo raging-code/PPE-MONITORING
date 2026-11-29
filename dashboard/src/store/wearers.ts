@@ -8,22 +8,25 @@ import { getFirefighters, wearersOf, type FirefighterRow } from '../api/firefigh
 export interface Person { firefighter_id: number; alias: string; node_id: number | null }
 export interface WearerState { byNode: Record<number, string>; people: Person[] | null; confirmedSig: string | null }
 const START: WearerState = { byNode: {}, people: null, confirmedSig: null };
-// The confirmation is kept in sessionStorage so a reload does not ask again. It is the same string as confirmedSig, so a later change of who wears what still makes it lapse,
-// and a new browser session (the next shift) starts without it. Storage can be missing or refuse: then the confirmation lives in memory only, as before.
+// ADR 0085: the confirmation is an explicit click of this page in this shift, and nothing else. It lives in memory only: a reload, End shift (the Shell clears it when the session changes) and Log out all
+// start without it. Version 0083 kept it in sessionStorage; that made a confirmation of "nobody" match the empty state after End shift and look confirmed without a click. The old key is removed once, here.
 export const CONFIRM_KEY = 'ppe-wearers-confirmed';
-const saved = (): string | null => { try { return typeof sessionStorage === 'undefined' ? null : sessionStorage.getItem(CONFIRM_KEY); } catch { return null; } };
-const keep = (sig: string | null): void => { try { if (typeof sessionStorage === 'undefined') return; if (sig === null) sessionStorage.removeItem(CONFIRM_KEY); else sessionStorage.setItem(CONFIRM_KEY, sig); } catch { /* memory only */ } };
-export const wearerStore = createStore<WearerState>(() => ({ ...START, confirmedSig: saved() }));
+const dropOldKey = (): void => { try { if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(CONFIRM_KEY); } catch { /* nothing to remove */ } };
+dropOldKey();
+export const wearerStore = createStore<WearerState>(() => START);
 export const useWearers = <T,>(pick: (s: WearerState) => T): T => useStore(wearerStore, pick);
 
 // Who is on which node, as one string: the person confirmed it, and a later change by anyone makes the string differ, so the confirmation lapses.
 export const sigOf = (people: Person[]): string => people.filter((p) => p.node_id !== null).map((p) => `${p.node_id}:${p.firefighter_id}`).sort().join(',');
 // Start monitoring waits for the confirmation only when the host has firefighters. A host that did not answer, or has none yet, never blocks it.
+// A confirmation is never assumed: confirmedSig is null until the operator clicks Confirm, and an empty sig (nobody on any jacket) does not match null.
 export const startBlocked = (s: WearerState): boolean => s.people !== null && s.people.length > 0 && s.confirmedSig !== sigOf(s.people);
 
 export const setWearers = (rows: FirefighterRow[]) => wearerStore.setState({ byNode: wearersOf(rows), people: rows.filter((r) => r.active).map((r) => ({ firefighter_id: r.firefighter_id, alias: r.alias, node_id: r.node_id })) });
-export const confirmWearers = () => wearerStore.setState((s) => { const sig = s.people === null ? null : sigOf(s.people); keep(sig); return { confirmedSig: sig }; });
-export const resetWearers = () => { keep(null); wearerStore.setState(START); };
+export const confirmWearers = () => wearerStore.setState((s) => ({ confirmedSig: s.people === null ? null : sigOf(s.people) }));
+// The operator wants to change a confirmed choice, or a new shift began: the check is open again and Start monitoring waits for a new click.
+export const unconfirmWearers = () => wearerStore.setState({ confirmedSig: null });
+export const resetWearers = () => { dropOldKey(); wearerStore.setState(START); };
 // A host that does not answer leaves the last list in place (the card keeps showing who was last known to wear it).
 export async function loadWearers(api: Api): Promise<FirefighterRow[] | null> {
   const r = await getFirefighters(api);

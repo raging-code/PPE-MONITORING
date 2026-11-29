@@ -71,7 +71,7 @@ describe('End shift (3.7)', () => {
     expect(within(dlg).getByRole('region', { name: 'Open alerts' }).textContent).toContain('DANGER, not acknowledged');
     expect(within(dlg).getByRole('region', { name: 'Open episodes' }).textContent).toContain('man-down, episode 3, not acknowledged');
     expect(within(dlg).getByRole('region', { name: 'Latched jackets' }).textContent).toContain('FF-01: jacket latched');
-    expect(dlg.textContent).toContain('does not silence or hide anything');
+    expect(dlg.textContent).toContain('does not hide anything'); expect(dlg.textContent).toContain('click Start monitoring for the new shift'); // ADR 0085
     const go = within(dlg).getByRole('button', { name: 'End shift' }) as HTMLButtonElement;
     expect(go.disabled).toBe(true);
     fireEvent.change(within(dlg).getByLabelText('Type END to confirm'), { target: { value: 'end' } }); expect(go.disabled).toBe(true);
