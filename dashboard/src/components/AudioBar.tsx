@@ -12,7 +12,7 @@ const SYNC_MS = 5000; // how often the host's mute is read, so every screen agre
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 function MuteControl({ gate, muted, endsAt }: { gate: Gate; muted: boolean; endsAt: number | null }) {
   const [asking, setAsking] = useState(false), [now, setNow] = useState(() => Date.now());
-  useEffect(() => { if (!muted) return; setNow(Date.now()); const h = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(h); }, [muted]);
+  useEffect(() => { if (!muted) return; setNow(Date.now()); const h = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(h); }, [muted, endsAt]);
   if (muted) {
     const left = endsAt === null ? null : Math.max(0, Math.ceil((endsAt - now) / 1000));
     return (
