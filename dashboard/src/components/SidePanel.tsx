@@ -18,9 +18,9 @@ export default function SidePanel({ node, now, detail, k, advisory, children, em
   const list = (
     <dl className={cn('m-0', embedded ? 'grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-4' : 'space-y-1.5')}>
       {rows.slice(0, -1).map((r) => (
-        <div key={r.id} data-testid={`row-${r.id}`} data-tone={r.tone} className={cn('rounded-xl bg-surface-2 px-3 py-2', embedded ? 'flex flex-col gap-0.5' : 'flex flex-wrap items-baseline justify-between gap-x-3')}>
-          <dt className="text-sm font-semibold text-dim">{r.label}</dt>
-          <dd className={cn('m-0 text-base font-bold', r.tone === 'grey' && 'text-dim', r.tone === 'warning' && 'underline decoration-2', r.tone === 'danger' && 'text-red-400')}>
+        <div key={r.id} data-testid={`row-${r.id}`} data-tone={r.tone} className={cn('rounded-xl border border-surface-3 bg-surface-2 px-3 py-2.5', embedded ? 'flex flex-col gap-1' : 'flex flex-wrap items-baseline justify-between gap-x-3')}>
+          <dt className="text-sm font-bold text-fg/80">{r.label}</dt>
+          <dd className={cn('m-0 text-lg font-extrabold text-fg', r.tone === 'grey' && 'text-fg/80 text-base font-bold', r.tone === 'warning' && 'underline decoration-2', r.tone === 'danger' && 'text-red-400')}>
             <span aria-hidden="true">{r.tone === 'grey' ? '? ' : r.tone === 'warning' ? '▲ ' : r.tone === 'danger' ? '✖ ' : ''}</span>{r.text}
           </dd>
         </div>
@@ -35,8 +35,8 @@ export default function SidePanel({ node, now, detail, k, advisory, children, em
   );
   const chart = <div data-testid="chart-slot">{children}</div>;
   return (
-    <aside aria-label="Readings" data-testid="side" className={cn(embedded ? 'space-y-3 border-t border-line pt-4' : 'panel space-y-3 rounded-card border border-line p-4 sm:p-5')}>
-      <h2 className="m-0 text-base font-bold text-dim"><span className="sr-only">{node.alias} readings</span><span aria-hidden="true">Readings</span></h2>
+    <aside aria-label="Readings" data-testid="side" className={cn(embedded ? 'space-y-3 border-t-2 border-surface-3 pt-4' : 'panel space-y-3 rounded-card border border-line p-4 sm:p-5')}>
+      <h2 className="m-0 text-sm font-bold uppercase tracking-wide text-fg/80"><span className="sr-only">{node.alias} readings</span><span aria-hidden="true">Readings</span></h2>
       {embedded
         ? <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"><div className="space-y-3">{list}{more}</div>{chart}</div>
         : <>{list}{more}{chart}</>}
