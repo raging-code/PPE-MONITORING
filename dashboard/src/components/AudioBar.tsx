@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useStore } from 'zustand';
 import { sirenView, type Gate } from '../audio/gate.ts';
+import { useLive } from '../store/live.ts';
 
 const btn = 'min-h-11 rounded-xl bg-accent px-4 text-lg font-bold text-canvas hover:brightness-110 disabled:opacity-50';
 const ghost = 'min-h-11 rounded-xl border border-line bg-surface-2 px-4 text-lg font-bold text-fg hover:bg-surface-3 disabled:opacity-50';
@@ -39,11 +40,12 @@ function MuteControl({ gate, muted, endsAt }: { gate: Gate; muted: boolean; ends
 // before: a step shown ahead of the buttons while the siren is locked (the jacket check of ADR 0072); startBlocked keeps Start monitoring off until it is done.
 // S7-10: one compact row (state and buttons on the left, Mute on the right); the jacket check, notices and messages wrap onto rows of their own below it.
 export default function AudioBar({ gate, before, startBlocked }: { gate: Gate; before?: ReactNode; startBlocked?: boolean }) {
-  const g = useStore(gate.store), view = sirenView(g);
+  const g = useStore(gate.store), view = sirenView(g), monitoring = useLive((s) => s.monitoringActive); // monitoring: the host is already monitoring (this page was reloaded, or opened on a second screen)
   useEffect(() => { void gate.syncMute(); const h = setInterval(() => { void gate.syncMute(); }, SYNC_MS); return () => clearInterval(h); }, [gate]);
   return (
     <section aria-label="Sound and screen" data-testid="audio-bar" className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line bg-canvas/60 px-5 py-2 text-lg text-fg">
-      {view === 'locked' && (
+      {view === 'locked' && monitoring && <button type="button" className={btn} onClick={() => void gate.startMonitoring()}>SIREN OFF: click to enable</button>}
+      {view === 'locked' && !monitoring && (
         <>
           <p className="flex items-center gap-2 font-semibold"><span aria-hidden="true" className="size-2.5 rounded-full bg-accent" />Browser siren off: click Start monitoring</p>
           <button type="button" className={btn} disabled={!!startBlocked} onClick={() => void gate.startMonitoring()}>Start monitoring</button>
@@ -53,7 +55,7 @@ export default function AudioBar({ gate, before, startBlocked }: { gate: Gate; b
       {view === 'on' && <p className="flex items-center gap-2 rounded-xl border border-line bg-surface px-4 py-2 font-semibold"><span aria-hidden="true" className="size-2.5 rounded-full bg-emerald-400" />Siren ON</p>}
       {view === 'off' && <button type="button" className={btn} onClick={() => void gate.enable()}>SIREN OFF: click to enable</button>}
       {view === 'other' && <p className="font-semibold">Sound in another tab</p>}
-      {view === 'locked' && before}
+      {view === 'locked' && !monitoring && before}
       {view !== 'other' && <MuteControl gate={gate} muted={g.muted} endsAt={g.muteEndsAt} />}
       {g.started && g.wakeLost && <p className="font-semibold">Screen may sleep</p>}
       {g.msg && <p role="alert">{g.msg}</p>}

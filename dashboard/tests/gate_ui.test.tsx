@@ -19,7 +19,7 @@ const mkGate = () => {
   return { gate: createGate({ api: { fetchFn: f as unknown as typeof fetch, getToken: () => 't' }, makeCtx: () => ctx }), f };
 };
 const deps = () => ({ controller: { start: vi.fn(), login: vi.fn() }, bridge: { init: vi.fn() } });
-const live = () => liveStore.setState(apply(initialState('CONNECTING'), snapshot() as unknown as ServerMessage).state);
+const live = () => liveStore.setState(apply(initialState('CONNECTING'), snapshot({ monitoring_active: false }) as unknown as ServerMessage).state); // a host that is not monitoring yet
 beforeEach(() => { window.sessionStorage.clear(); wdStore.setState({ noData: false, sirenOn: false }); audioStore.setState({ unlocked: false, ctx: null }); gateStore.setState(gateStore.getInitialState()); });
 afterEach(cleanup);
 

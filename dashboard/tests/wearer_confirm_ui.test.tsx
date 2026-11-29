@@ -41,7 +41,7 @@ const mkGate = (fetchFn: typeof fetch) => {
   return createGate({ api: { fetchFn, getToken: () => 't' }, makeCtx: () => ctx });
 };
 const deps = () => ({ controller: { start: vi.fn(), login: vi.fn() }, bridge: { init: vi.fn() } });
-const live = () => liveStore.setState(apply(initialState('CONNECTING'), snapshot() as unknown as ServerMessage).state);
+const live = () => liveStore.setState(apply(initialState('CONNECTING'), snapshot({ monitoring_active: false }) as unknown as ServerMessage).state); // a host that is not monitoring yet
 beforeEach(() => { window.sessionStorage.clear(); window.sessionStorage.setItem('ppe_token', 't'); wdStore.setState({ noData: false, sirenOn: false }); audioStore.setState({ unlocked: false, ctx: null }); gateStore.setState(gateStore.getInitialState()); resetWearers(); });
 afterEach(cleanup);
 const startBtn = () => screen.getByRole('button', { name: 'Start monitoring' }) as HTMLButtonElement;
@@ -88,7 +88,7 @@ describe('the jacket check before Start monitoring', () => {
     act(() => setWearers([ROW(1, null)])); expect(startBtn().disabled).toBe(true); expect(screen.queryByRole('group', { name: 'Who wears the jackets today' })).not.toBeNull();
   });
   it('a person picked for one node is not offered on another', async () => {
-    liveStore.setState(apply(initialState('CONNECTING'), { ...snapshot(), roster: [{ node_id: 1, alias: 'FF-01', active: 1 }, { node_id: 2, alias: 'FF-02', active: 1 }] } as unknown as ServerMessage).state);
+    liveStore.setState(apply(initialState('CONNECTING'), { ...snapshot({ monitoring_active: false }), roster: [{ node_id: 1, alias: 'FF-01', active: 1 }, { node_id: 2, alias: 'FF-02', active: 1 }] } as unknown as ServerMessage).state);
     const h = host([ROW(1, null), ROW(2, null)]); setWearers([ROW(1, null), ROW(2, null)]);
     render(<Shell {...deps()} gate={mkGate(h.fetchFn)} fetchFn={h.fetchFn} />);
     fireEvent.change(screen.getByLabelText('Firefighter for FF-01'), { target: { value: '1' } });

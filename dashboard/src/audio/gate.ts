@@ -24,8 +24,8 @@ export interface GatePorts {
 
 // owner: none = not asked yet, me = this tab plays, other = another tab plays, lost = the owner closed and this tab may take over by a click
 export type Owner = 'none' | 'me' | 'other' | 'lost';
-export interface GateState { started: boolean; owner: Owner; running: boolean; wakeLost: boolean; hiddenReturn: boolean; msg: string | null; muted: boolean; hostMuted: boolean; muteEndsAt: number | null; muteMsg: string | null }
-export const gateStore = createStore<GateState>(() => ({ started: false, owner: 'none', running: false, wakeLost: false, hiddenReturn: false, msg: null, muted: false, hostMuted: false, muteEndsAt: null, muteMsg: null }));
+export interface GateState { started: boolean; hostOn: boolean; owner: Owner; running: boolean; wakeLost: boolean; hiddenReturn: boolean; msg: string | null; muted: boolean; hostMuted: boolean; muteEndsAt: number | null; muteMsg: string | null }
+export const gateStore = createStore<GateState>(() => ({ started: false, hostOn: false, owner: 'none', running: false, wakeLost: false, hiddenReturn: false, msg: null, muted: false, hostMuted: false, muteEndsAt: null, muteMsg: null }));
 
 // S7-9 (ADR 0079): 'muted' is shown only once the siren would otherwise be on, so a quiet screen before Start monitoring never says "Muted".
 export type SirenView = 'locked' | 'on' | 'off' | 'other' | 'muted';
@@ -117,7 +117,7 @@ export function createGate(p: GatePorts, o: { store?: StoreApi<GateState>; audio
         if (!had && store.getState().owner === 'me' && !store.getState().muted) beep();
         void acquireWake();
         const r = await postSessionStart(p.api);
-        set({ msg: startMsg(r) });
+        set({ msg: startMsg(r), ...(r.kind === 'ok' ? { hostOn: true } : {}) });
         return r.kind;
       } finally { starting = false; }
     },

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { CONSTANTS } from '../gen/constants.ts';
-import { useLive } from '../store/live.ts';
+import { liveStore, useLive } from '../store/live.ts';
 import type { Controller } from '../store/controller.ts';
 import { readToken } from '../store/token.ts';
 import type { Bridge } from '../worker/bridge.ts';
@@ -48,6 +48,9 @@ export default function Shell({ controller, bridge, silence, fetchFn, gate }: Sh
     const token = readToken(); // sessionStorage, or localStorage after "remember me"
     if (token) bridge.init(token); // reload: the worker needs the token again
   }, [controller, bridge]);
+
+  // The host sends monitoring_active only in the snapshot, so a Start monitoring that this screen just made is copied into the live state here: End shift and the sound bar then agree with the host at once.
+  useEffect(() => gate?.store.subscribe((s, prev) => { if (s.hostOn && !prev.hostOn) liveStore.setState({ monitoringActive: true }); }), [gate]);
 
   const onLogin = async (token: string) => {
     const r = await postLogin(token, fetchFn);

@@ -78,8 +78,12 @@ describe('End shift (3.7)', () => {
     fireEvent.click(go); expect(h.calls).toHaveLength(0);
     fireEvent.change(within(dlg).getByLabelText('Type END to confirm'), { target: { value: 'END' } }); expect(go.disabled).toBe(false);
   });
-  it('is never blocked: the button works with nothing open, before Start monitoring and while the host recovers', () => {
+  it('is off until the host is monitoring (ADR 0084), and from then on never blocked: it works with nothing open and while the host recovers', () => {
     live({ monitoring_active: false, recovering: true }); render(<TopStrip fetchFn={host({}).fetchFn} />);
+    const end = screen.getByRole('button', { name: 'End shift' }) as HTMLButtonElement;
+    expect(end.disabled).toBe(true); fireEvent.click(end); expect(screen.queryByRole('dialog')).toBeNull();
+    cleanup(); live({ monitoring_active: true, recovering: true }); render(<TopStrip fetchFn={host({}).fetchFn} />);
+    expect((screen.getByRole('button', { name: 'End shift' }) as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'End shift' }));
     expect(screen.getByRole('dialog').textContent).toContain('Nothing is open right now.');
   });

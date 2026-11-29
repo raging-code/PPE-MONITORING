@@ -29,7 +29,7 @@ const pressMute = async () => { fireEvent.click(screen.getByRole('button', { nam
 const deps = () => ({ controller: { start: vi.fn(), login: vi.fn() }, bridge: { init: vi.fn() } });
 beforeEach(() => {
   window.sessionStorage.clear(); wdStore.setState({ noData: false, sirenOn: false }); audioStore.setState({ unlocked: false, ctx: null }); gateStore.setState(gateStore.getInitialState());
-  liveStore.setState(apply(initialState('CONNECTING'), snapshot() as unknown as ServerMessage).state);
+  liveStore.setState(apply(initialState('CONNECTING'), snapshot({ monitoring_active: false }) as unknown as ServerMessage).state); // a host that is not monitoring yet
 });
 afterEach(cleanup);
 
