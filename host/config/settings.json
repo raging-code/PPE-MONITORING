@@ -1,5 +1,5 @@
 {
-  "serial_port": "COM4",
+  "serial_port": "auto",
   "db_path": "data/ppe.db",
   "test_db_path": "data/ppe_test.db",
   "backup_dir": "backups/",

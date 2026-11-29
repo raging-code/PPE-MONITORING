@@ -63,7 +63,7 @@ def test_settings_json_holds_every_table_key_with_the_table_default():
     for k, d in live: assert k in S and S[k] == json.loads(d), k
     assert {k for k, _, deleted in rows if deleted} == {'zero_socket_alarm_s', 'no_audio_alarm_s'}
 def test_settings_json_holds_the_section_1_connection_keys():
-    conn = {'serial_port': 'COM4', 'db_path': 'data/ppe.db', 'test_db_path': 'data/ppe_test.db', 'backup_dir': 'backups/', 'bind_host': '127.0.0.1', 'bind_port': 8420, 'sys_id': 1, 'base_id': 1, 'log_dir': 'logs/'}
+    conn = {'serial_port': 'auto', 'db_path': 'data/ppe.db', 'test_db_path': 'data/ppe_test.db', 'backup_dir': 'backups/', 'bind_host': '127.0.0.1', 'bind_port': 8420, 'sys_id': 1, 'base_id': 1, 'log_dir': 'logs/'}
     assert all(S[k] == v for k, v in conn.items())
     assert S['co_rising_enabled'] is False and S['weak_signal_enabled'] is False  # co_rising stays disabled
     assert not any(k in S for k in ('key_hex', 'server_salt', 'cmac_key'))  # secrets live only in config/secrets.json

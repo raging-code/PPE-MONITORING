@@ -15,6 +15,7 @@ from .io.db_writer import DBWriter
 from .io.health import Counters, Health, HostHealth
 from .io.os_watchdog import MARKER_NAME, Liveness, OSWatchdogThread
 from .io.ingest import Ingest
+from .io.port_select import PortResolver
 from .io.serial_reader import SerialReader, open_serial
 from .io.serial_writer import LinkMonitor, SerialWriter, host_tick_line
 from .services.replay import ReplayThread
@@ -97,7 +98,8 @@ class Runtime:
         self.ingest = Ingest.from_settings(s, roster, self.writer, self.clock, st.session_id, event_seq_start=st.event_seq - 1)    # st.event_seq is the next free value
         self.gate = PreReplayGate(self.ingest, s['pre_replay_queue_max'])
         self.link = LinkMonitor(self.ingest.system_event)                         # one SERIAL_LOST or SERIAL_BACK per outage, whichever thread notices first
-        port = open_port or (lambda: open_serial(s['serial_port'], write_timeout_s=s['serial_write_timeout_ms'] / 1000.0))
+        resolve = PortResolver(s['serial_port'])          # "auto" finds the one ESP32 USB-serial device on every (re)open (io/port_select.py); a fixed name such as COM4 passes through
+        port = open_port or (lambda: open_serial(resolve(), write_timeout_s=s['serial_write_timeout_ms'] / 1000.0))
         self.liveness = Liveness(self.real_clock)
         self.reader = SerialReader(port, self.gate.on_item, self.link.on_link, on_alive=self.liveness.stamper('serial'))
         self.serial_writer = SerialWriter(lambda: None if self.reader.lost else self.reader.port, self.link)

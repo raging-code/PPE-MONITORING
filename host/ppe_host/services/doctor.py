@@ -44,9 +44,20 @@ def check_release(root):
     if m.get('constants_sha256') != here: return FAIL, 'release version', '%s: constants.json does not match this folder (built from another version)' % m['rev_tag']
     return PASS, 'release version', '%s, commit %s' % (m['rev_tag'], str(m.get('git_commit') or 'unknown')[:12])
 
-def check_serial(s, comports):
+def check_serial_auto(usb_ports):
+    """serial_port auto: exactly one ESP32 USB-serial device (io/port_select.py). Only the system's list is read; nothing is opened."""
+    from ..io.port_select import candidates, list_usb_ports
+    try: ports = list((usb_ports or list_usb_ports)())
+    except ImportError: return FAIL, 'base serial device', 'pyserial is not installed'
+    except Exception as e: return FAIL, 'base serial device', 'cannot list serial ports: %s' % type(e).__name__
+    c = candidates(ports)
+    if len(c) == 1: return PASS, 'base serial device', 'auto: %s (USB %04X:%04X)' % (c[0][0], c[0][1], c[0][2])
+    if not c: return FAIL, 'base serial device', 'auto found no ESP32 USB-serial device (present: %s): plug the base in, or set serial_port in config/settings.local.json' % (', '.join(p[0] for p in ports) or 'none')
+    return FAIL, 'base serial device', 'auto found %d matching devices (%s): unplug the others, or set serial_port in config/settings.local.json' % (len(c), ', '.join(p[0] for p in c))
+
+def check_serial(s, comports, usb_ports=None):
     port = s['serial_port']
-    if port == 'auto': return FAIL, 'base serial device', 'serial_port is "auto", which is not built yet: set the COM port in config/settings.local.json'
+    if port.lower() == 'auto': return check_serial_auto(usb_ports)
     try: ports = list(comports())
     except ImportError: return FAIL, 'base serial device', 'pyserial is not installed'
     except Exception as e: return FAIL, 'base serial device', 'cannot list serial ports: %s' % type(e).__name__
@@ -153,7 +164,7 @@ def check_lockfile(lock, read, alive):
     if h is not None and alive(lock): return PASS, 'lockfile', 'the host is running (PID %d)' % h[0]
     return PASS, 'lockfile', 'stale (%s): the next start replaces it' % ('PID %d is gone' % h[0] if h else 'unreadable')
 
-def run_checks(home=None, db=None, root=REPO_ROOT, sounds_dir=SOUNDS_DIR, comports=default_comports, listening=default_listening, backend=None, platform=None):
+def run_checks(home=None, db=None, root=REPO_ROOT, sounds_dir=SOUNDS_DIR, comports=default_comports, listening=default_listening, backend=None, platform=None, usb_ports=None):
     """[(status, name, detail)] in a fixed order. A settings problem is one FAIL and the checks that need settings are SKIP."""
     from ..main import LOCK_NAME, Lockfile                # imported here: main imports cli, and cli imports this module when the command runs
     rows = [check_release(root), check_host_abi(root)]
@@ -163,7 +174,7 @@ def run_checks(home=None, db=None, root=REPO_ROOT, sounds_dir=SOUNDS_DIR, compor
         rows += [(SKIP, n, 'needs readable settings') for n in ('base serial device', 'free disk', 'port', 'secrets.json', 'database quick_check', 'operator PINs', 'base ABI', 'lockfile')]
         rows.insert(3, check_sound_files(sounds_dir)); rows.insert(4, check_audio_device(sounds_dir, backend or default_backend(), platform or sys.platform)); rows.append(check_dashboard(root)); return rows
     dbp = Path(db) if db else s.path('db_path'); lock = s.home / LOCK_NAME; alive = Lockfile.holder_alive(lock)
-    rows += [(PASS, 'settings', 'loaded from %s' % s.home), check_serial(s, comports), check_sound_files(sounds_dir), check_audio_device(sounds_dir, backend or default_backend(), platform or sys.platform), check_disk(s),
+    rows += [(PASS, 'settings', 'loaded from %s' % s.home), check_serial(s, comports, usb_ports), check_sound_files(sounds_dir), check_audio_device(sounds_dir, backend or default_backend(), platform or sys.platform), check_disk(s),
              check_port(s, alive, listening), check_dashboard(root), check_secrets(s, dbp), check_database(dbp), check_operator_pins(dbp), check_base_abi(dbp), check_lockfile(lock, Lockfile.read, Lockfile.holder_alive)]
     return rows
 

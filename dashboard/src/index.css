@@ -23,6 +23,7 @@
   --color-dim: #82899a;
   --color-muted: #aeb6c6; /* brighter grey for the small labels of the jacket card and the bars: easy to read from a metre away */
   --color-accent: #8fb8ff;
+  --color-rule: #252930; /* Settings: the thin divider lines */
 }
 
 body { margin: 0; background: var(--color-canvas); color: var(--color-fg); font-size: 16px; font-variant-numeric: tabular-nums; font-feature-settings: 'cv11'; letter-spacing: -0.005em; -webkit-font-smoothing: antialiased; }
@@ -39,3 +40,19 @@ body { margin: 0; background: var(--color-canvas); color: var(--color-fg); font-
 .bar-quiet { scrollbar-width: none; }
 .bar-quiet::-webkit-scrollbar { display: none; }
 .panel { background: var(--color-surface); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 18px 40px -26px rgb(0 0 0 / 0.8); }
+
+/* Settings (Design A): the firefighters table has a divider between columns and none under the last row; a thin, rounded scrollbar. */
+.ff-table { width: 100%; border-collapse: collapse; }
+.ff-table th, .ff-table td { padding: 0 11px; text-align: left; white-space: nowrap; vertical-align: middle; }
+.ff-table th { padding-bottom: 14px; border-bottom: 1px solid var(--color-rule); font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-dim); }
+.ff-table td { padding-top: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--color-rule); font-size: 17px; }
+.ff-table tbody tr:last-child td { border-bottom: 0; }
+.ff-table th + th, .ff-table td + td { border-left: 1px solid var(--color-rule); }
+.ff-table th:first-child, .ff-table td:first-child { padding-left: 0; }
+.ff-table th:last-child, .ff-table td:last-child { padding-right: 0; border-left: 0; }
+.sleek-scroll, .sleek-scroll * { scrollbar-width: auto; scrollbar-color: auto; }
+.sleek-scroll::-webkit-scrollbar, .sleek-scroll *::-webkit-scrollbar { width: 10px; height: 10px; }
+.sleek-scroll::-webkit-scrollbar-track, .sleek-scroll *::-webkit-scrollbar-track { background: transparent; }
+.sleek-scroll::-webkit-scrollbar-thumb, .sleek-scroll *::-webkit-scrollbar-thumb { background: #2f343c; border: 3px solid var(--color-surface); border-radius: 999px; }
+.sleek-scroll::-webkit-scrollbar-thumb:hover, .sleek-scroll *::-webkit-scrollbar-thumb:hover { background: #4a515c; }
+@supports not selector(::-webkit-scrollbar) { .sleek-scroll, .sleek-scroll * { scrollbar-width: thin; scrollbar-color: #3a404a transparent; } }

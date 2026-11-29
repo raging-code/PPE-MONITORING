@@ -24,7 +24,7 @@ def make(tmp_path, secrets=True, salt=True, dashboard=True, manifest=True):
     return home, root
 
 def run(tmp_path, home, root, **kw):
-    args = dict(comports=lambda: ['COM3', 'COM4'], listening=lambda h, p: False, backend=FakeBackend(), platform='win32'); args.update(kw)
+    args = dict(comports=lambda: ['COM3', 'COM4'], usb_ports=lambda: [('COM4', 0x10C4, 0xEA60, 'CP210x')], listening=lambda h, p: False, backend=FakeBackend(), platform='win32'); args.update(kw)
     return D.run_checks(str(home), None, root, **args)
 
 def by(rows, name): return [r for r in rows if r[1] == name][0]
@@ -52,16 +52,26 @@ def test_the_manifest_is_also_found_in_dist_for_a_repository_checkout(tmp_path):
     r = by(run(tmp_path, home, root), 'release version'); assert r[0] == 'PASS' and 'Rev 3.45' in r[2] and 'abcdef123456' in r[2]
 
 def test_the_serial_check_looks_the_port_up_and_never_opens_it(tmp_path):
-    home, root = make(tmp_path)
+    home, root = make(tmp_path); (home / 'config' / 'settings.local.json').write_text(json.dumps({'serial_port': 'COM4'}))      # a fixed name; settings.json says auto
     assert status(run(tmp_path, home, root, comports=lambda: ['com4']), 'base serial device') == 'PASS'                     # the name is compared without case, as Windows does
     r = by(run(tmp_path, home, root, comports=lambda: ['COM7']), 'base serial device'); assert r[0] == 'FAIL' and 'COM4 not found' in r[2] and 'COM7' in r[2]
     assert 'none' in by(run(tmp_path, home, root, comports=lambda: []), 'base serial device')[2]
     def no_pyserial(): raise ImportError('serial')
     assert 'pyserial is not installed' in by(run(tmp_path, home, root, comports=no_pyserial), 'base serial device')[2]
 
-def test_serial_port_auto_is_a_fail_with_the_way_out(tmp_path):
-    home, root = make(tmp_path); (home / 'config' / 'settings.local.json').write_text(json.dumps({'serial_port': 'auto'}))
-    r = by(run(tmp_path, home, root), 'base serial device'); assert r[0] == 'FAIL' and 'settings.local.json' in r[2]
+def test_serial_port_auto_passes_with_exactly_one_esp32_bridge(tmp_path):
+    home, root = make(tmp_path)                      # settings.json says auto
+    r = by(run(tmp_path, home, root, usb_ports=lambda: [('COM1', None, None, 'Bluetooth'), ('COM7', 0x10C4, 0xEA60, 'CP210x')]), 'base serial device')
+    assert r[0] == 'PASS' and 'COM7' in r[2] and '10C4:EA60' in r[2]
+
+def test_serial_port_auto_fails_with_none_or_several_and_says_what_to_do(tmp_path):
+    home, root = make(tmp_path)
+    r = by(run(tmp_path, home, root, usb_ports=lambda: [('COM1', None, None, 'Bluetooth')]), 'base serial device')
+    assert r[0] == 'FAIL' and 'no ESP32' in r[2] and 'COM1' in r[2] and 'settings.local.json' in r[2]
+    r = by(run(tmp_path, home, root, usb_ports=lambda: [('COM5', 0x1A86, 0x7523, 'CH340'), ('COM7', 0x10C4, 0xEA60, 'CP210x')]), 'base serial device')
+    assert r[0] == 'FAIL' and '2 matching' in r[2] and 'COM5' in r[2] and 'COM7' in r[2]
+    def no_pyserial(): raise ImportError('serial')
+    assert 'pyserial is not installed' in by(run(tmp_path, home, root, usb_ports=no_pyserial), 'base serial device')[2]
 
 def test_an_altered_sound_file_is_a_fail_that_names_the_file(tmp_path):
     home, root = make(tmp_path); snd = tmp_path / 'sounds'; shutil.copytree(SOUNDS_DIR, snd); (snd / 'siren.wav').write_bytes(b'not a wav')

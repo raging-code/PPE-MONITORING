@@ -73,7 +73,7 @@ winget install --id Microsoft.VisualStudioCode -e
 - **USB-serial driver:** install the one your board's USB chip needs. The repo does not say which chip you have, so look at the small chip next to the USB port:
   - CP2102 or CP210x: Silicon Labs CP210x driver
   - CH340 or CH341: WCH CH341SER driver
-- **Find the COM port:** Device Manager, then *Ports (COM & LPT)*. Put it in `host/config/settings.local.json` as `"serial_port": "COMx"`. The default in `settings.json` is `COM4`. `"auto"` does not work yet.
+- **COM port:** nothing to set. The default in `settings.json` is `"serial_port": "auto"`: plug the base in by USB and the host finds it by its USB chip (CP210x, CH340, CH9102, FTDI or Espressif native USB) each time it opens the port, also after you unplug and replug it. If a second ESP32 is plugged into the same PC, `auto` does not guess: `doctor` and the host log name both ports, so unplug the other one or put `"serial_port": "COMx"` in `host/config/settings.local.json` (Device Manager, *Ports (COM & LPT)*).
 - **Speakers:** the host alarm and the 15-minute chime play through the laptop speaker. Check that Windows has a working output device.
 - **Time zone data:** the host needs it (`tzdata`). It is pulled in by `just setup`, so you don't install anything extra.
 

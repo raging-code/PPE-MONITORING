@@ -108,10 +108,10 @@ describe('Withdraw consent in Settings', () => {
     for (const n of ['Edit FFR-02', 'Withdraw consent for FFR-02', 'Set FFR-02 active', 'Set FFR-02 inactive']) expect(screen.queryByRole('button', { name: n })).toBeNull();
     expect(screen.getByRole('button', { name: 'Edit FFR-01' })).toBeTruthy();
   });
-  it('a host that refuses keeps the dialog open with the sentence; the readings note says who is left out', async () => {
+  it('a host that refuses keeps the dialog open with the sentence; the readings sentence is gone', async () => {
     const h = host([ROW], (u) => (u === '/api/firefighters/withdraw' ? { status: 409, body: { error_code: 'RECOVERING', detail: 'x', retry_after_s: 3 } } : undefined));
     render(<SettingsPanel api={h.api} onClose={() => {}} />); await screen.findByText('Sam Example');
-    expect(screen.getByText(/people who withdrew consent are left out/)).toBeTruthy();
+    expect(screen.queryByText(/people who withdrew consent are left out/)).toBeNull();      // Design A: that sentence is gone from Settings
     fireEvent.click(screen.getByRole('button', { name: 'Withdraw consent for FFR-01' })); fireEvent.change(screen.getByLabelText('Withdrawal form reference'), { target: { value: 'WF-1' } }); fireEvent.change(screen.getByLabelText('Witness to the withdrawal'), { target: { value: 'Witness Two' } }); fireEvent.click(screen.getByRole('button', { name: 'Yes, withdraw consent' }));
     await waitFor(() => expect(screen.getByRole('status').textContent).toContain('recovering')); expect(screen.getByRole('alertdialog')).toBeTruthy();
   });

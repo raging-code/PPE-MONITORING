@@ -43,7 +43,7 @@ The design's own words for this: "Moving to another laptop means copying the dat
 
 - [ ] Create `config/secrets.json` inside the release folder on the second PC with a `cmac_key` (32 hex chars encoding the 16-byte shared key). Where this key comes from (matching the actual node firmware, or a disposable test value) is a decision for the person doing the test, not for this checklist: [FILL IN: real key / test key, and who generated it].
 - [ ] If `config/settings.local.json` is needed (a different `serial_port`, a different `bind_port`, etc. on this machine), create it now. It is never copied by `package_release.py`, on purpose, since it is machine-specific.
-- [ ] Identify the correct serial port for the base on this PC (Windows Device Manager, or `python -c "from serial.tools import list_ports; print([p.device for p in list_ports.comports()])"` using the embedded Python) and set `serial_port` in `settings.local.json`. `serial_port: "auto"` is a `doctor` FAIL (not built yet, per ADR-tracked notes in `doctor.py`): it must be a real COM port name.
+- [ ] Plug the base in by USB. `serial_port` is `"auto"` by default and finds the one ESP32 USB-serial device; `doctor` shows the port it chose (`auto: COMx (USB ...)`). Only if `doctor` says several devices match (a second ESP32 is plugged in) or none (an unlisted USB chip), find the port in Device Manager (or `python -c "from serial.tools import list_ports; print([(p.device, hex(p.vid or 0), hex(p.pid or 0)) for p in list_ports.comports()])"` using the embedded Python) and set `serial_port` in `settings.local.json`.
 
 ## 5. Run `cli doctor`
 
