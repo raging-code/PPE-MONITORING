@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import { sirenView, type Gate } from '../audio/gate.ts';
 
@@ -12,6 +12,14 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
 export default function MuteControl({ gate }: { gate: Gate }) {
   const g = useStore(gate.store), muted = g.muted, endsAt = g.muteEndsAt;
   const [asking, setAsking] = useState(false), [now, setNow] = useState(() => Date.now());
+  const box = useRef<HTMLSpanElement>(null);
+  useEffect(() => { // top-controls: the floating question closes on Escape or a click outside it
+    if (!asking) return;
+    const away = (e: PointerEvent) => { if (box.current && !box.current.contains(e.target as Node)) setAsking(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setAsking(false); };
+    document.addEventListener('pointerdown', away); document.addEventListener('keydown', esc);
+    return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc); };
+  }, [asking]);
   useEffect(() => { if (!muted) return; setNow(Date.now()); const h = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(h); }, [muted, endsAt]);
   if (sirenView(g) === 'other') return null;
   if (muted) {
@@ -25,13 +33,20 @@ export default function MuteControl({ gate }: { gate: Gate }) {
     );
   }
   if (asking) {
+    // A floating question under the button: it does not push the top bar around. Escape or a click outside cancels it.
     return (
-      <span role="group" aria-label="Confirm mute" className="flex flex-wrap items-center gap-2 text-lg font-semibold">
-        Mute all alarms? The host and this page go quiet for up to 15 minutes.
-        <button type="button" className={SOLID} onClick={() => { gate.mute(); setAsking(false); }}>Yes, mute</button>
-        <button type="button" className={GHOST} onClick={() => setAsking(false)}>Cancel</button>
+      <span ref={box} className="relative inline-flex">
+        <button type="button" className={GHOST} aria-haspopup="dialog" aria-expanded="true" onClick={() => setAsking(false)}>Mute alarms</button>
+        <div role="group" aria-label="Confirm mute" className="drop absolute right-0 top-full z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] rounded-2xl border border-line bg-surface p-4 shadow-[0_18px_48px_-12px_rgba(0,0,0,0.75)]">
+          <p className="m-0 text-lg font-bold">Mute all alarms?</p>
+          <p className="mb-4 mt-1 text-base text-muted">The host and this page go quiet for up to 15 minutes.</p>
+          <div className="flex justify-end gap-2">
+            <button type="button" className={GHOST} autoFocus onClick={() => setAsking(false)}>Cancel</button>
+            <button type="button" className={SOLID} onClick={() => { gate.mute(); setAsking(false); }}>Yes, mute</button>
+          </div>
+        </div>
       </span>
     );
   }
-  return <button type="button" className={GHOST} onClick={() => setAsking(true)}>Mute alarms</button>;
+  return <button type="button" className={GHOST} aria-haspopup="dialog" aria-expanded="false" onClick={() => setAsking(true)}>Mute alarms</button>;
 }

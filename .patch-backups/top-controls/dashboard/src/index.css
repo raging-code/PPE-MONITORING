@@ -1,0 +1,81 @@
+@import '@fontsource-variable/inter';
+@import 'tailwindcss';
+
+/* Design 3.6 (Proposed): colours and type. Levels use only these three hues; buttons are slate. */
+@theme {
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --color-page: #f7f8fa;
+  --color-card-border: #2a2d33;
+  --color-ink: #111827;
+  --color-level-normal: #15803d;
+  --color-level-warning: #facc15;
+  --color-level-danger: #b91c1c;
+  --color-stale-text: #6b7280;
+  --color-stale-fill: #e5e7eb;
+  --radius-card: 18px;
+  /* S7-11 (ADR 0081): the Control Room look of the live screen. Only the live screen uses these; dialogs, login and the alert cards stay light. */
+  --color-canvas: #07080a;
+  --color-surface: #111316;
+  --color-surface-2: #15171b;
+  --color-surface-3: #202328;
+  --color-line: #1d2025;
+  --color-fg: #f3f4f6;
+  --color-dim: #82899a;
+  --color-muted: #aeb6c6; /* brighter grey for the small labels of the jacket card and the bars: easy to read from a metre away */
+  --color-accent: #8fb8ff;
+  --color-rule: #252930; /* Settings: the thin divider lines */
+}
+
+body { margin: 0; background: var(--color-canvas); color: var(--color-fg); font-size: 16px; font-variant-numeric: tabular-nums; font-feature-settings: 'cv11'; letter-spacing: -0.005em; -webkit-font-smoothing: antialiased; }
+
+/* Design 3.6: the flash is a 1 Hz border pulse (under 3 per second); with reduced motion it is a steady thick border. */
+@keyframes card-flash { 0%, 100% { border-color: var(--color-card-border); } 50% { border-color: var(--flash-on, var(--color-fg)); } }
+.flash { animation: card-flash 1s steps(6, end) infinite; } /* still 1 Hz: drawn in 6 steps per half second, not 60 repaints a second */
+@media (prefers-reduced-motion: reduce) { .flash { animation: none; border-color: var(--flash-on, var(--color-fg)); border-width: 6px; } }
+/* Redesign (part 29-1): one dark look on every screen, form controls and scrollbars included. */
+:root { color-scheme: dark; }
+:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+/* Redesign (part 29-2): one scrollbar, thin and dark. The header is capped but compact; its own bar is hidden so the page shows a single scrollbar. */
+* { scrollbar-width: thin; scrollbar-color: #2a2d33 transparent; }
+.bar-quiet { scrollbar-width: none; }
+.bar-quiet::-webkit-scrollbar { display: none; }
+.panel { background: var(--color-surface); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 18px 40px -26px rgb(0 0 0 / 0.8); }
+
+/* Settings (Design A): the firefighters table has a divider between columns and none under the last row; a thin, rounded scrollbar. */
+.ff-table { width: 100%; border-collapse: collapse; }
+.ff-table th, .ff-table td { padding: 0 11px; text-align: left; white-space: nowrap; vertical-align: middle; }
+.ff-table th { padding-bottom: 14px; border-bottom: 1px solid var(--color-rule); font-size: 14px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-dim); }
+.ff-table td { padding-top: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--color-rule); font-size: 17px; }
+.ff-table tbody tr:last-child td { border-bottom: 0; }
+.ff-table th + th, .ff-table td + td { border-left: 1px solid var(--color-rule); }
+.ff-table th:first-child, .ff-table td:first-child { padding-left: 0; }
+.ff-table th:last-child, .ff-table td:last-child { padding-right: 0; border-left: 0; }
+.sleek-scroll, .sleek-scroll * { scrollbar-width: auto; scrollbar-color: auto; }
+.sleek-scroll::-webkit-scrollbar, .sleek-scroll *::-webkit-scrollbar { width: 10px; height: 10px; }
+.sleek-scroll::-webkit-scrollbar-track, .sleek-scroll *::-webkit-scrollbar-track { background: transparent; }
+.sleek-scroll::-webkit-scrollbar-thumb, .sleek-scroll *::-webkit-scrollbar-thumb { background: #2f343c; border: 3px solid var(--color-surface); border-radius: 999px; }
+.sleek-scroll::-webkit-scrollbar-thumb:hover, .sleek-scroll *::-webkit-scrollbar-thumb:hover { background: #4a515c; }
+@supports not selector(::-webkit-scrollbar) { .sleek-scroll, .sleek-scroll * { scrollbar-width: thin; scrollbar-color: #3a404a transparent; } }
+
+/* ui-smooth: gentle motion. It changes no data and no colour of a level. Every rule here is off when the system asks for reduced motion. */
+html { scroll-behavior: smooth; background: var(--color-canvas); }
+@layer base {
+  button, select, summary { transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, filter 0.16s ease, opacity 0.16s ease, transform 0.12s ease; }
+  button:not(:disabled):active { transform: scale(0.985); }
+}
+@keyframes rise-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: none; } }
+.enter { animation: rise-in 0.38s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.enter-fade { animation: fade-in 0.3s ease-out backwards; }
+.pop { animation: pop-in 0.22s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+.enter.flash { animation: rise-in 0.38s cubic-bezier(0.2, 0.7, 0.2, 1) backwards, card-flash 1s steps(6, end) infinite; }
+/* The event log is far down the page: the browser skips drawing it until it is near the screen. */
+.defer { content-visibility: auto; contain-intrinsic-size: auto 640px; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .enter, .enter-fade, .pop { animation: none; }
+  .enter.flash { animation: none; border-color: var(--flash-on, var(--color-fg)); border-width: 6px; }
+  button, select, summary { transition: none; }
+  button:not(:disabled):active { transform: none; }
+}

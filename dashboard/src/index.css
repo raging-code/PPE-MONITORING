@@ -69,12 +69,15 @@ html { scroll-behavior: smooth; background: var(--color-canvas); }
 .enter { animation: rise-in 0.38s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
 .enter-fade { animation: fade-in 0.3s ease-out backwards; }
 .pop { animation: pop-in 0.22s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
+/* top-controls: the floating questions under the top-bar buttons grow out of the button */
+@keyframes drop-in { from { opacity: 0; transform: translateY(-6px) scale(0.97); } to { opacity: 1; transform: none; } }
+.drop { transform-origin: top right; animation: drop-in 0.18s cubic-bezier(0.2, 0.7, 0.2, 1) backwards; }
 .enter.flash { animation: rise-in 0.38s cubic-bezier(0.2, 0.7, 0.2, 1) backwards, card-flash 1s steps(6, end) infinite; }
 /* The event log is far down the page: the browser skips drawing it until it is near the screen. */
 .defer { content-visibility: auto; contain-intrinsic-size: auto 640px; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .enter, .enter-fade, .pop { animation: none; }
+  .enter, .enter-fade, .pop, .drop { animation: none; }
   .enter.flash { animation: none; border-color: var(--flash-on, var(--color-fg)); border-width: 6px; }
   button, select, summary { transition: none; }
   button:not(:disabled):active { transform: none; }

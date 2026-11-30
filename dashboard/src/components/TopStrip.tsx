@@ -24,7 +24,8 @@ export const defaultApi = (fetchFn?: typeof fetch): Api => ({ fetchFn: fetchFn ?
 
 // The top strip (3.10): the Sessions list and End shift open from here, not from the main screen. The chips of minimized alerts and the LIVE or TEST word sit here too (P22d-1).
 // mute (ADR 0085): the Mute control, the first button of the row; the Shell passes it, a TopStrip without a sound gate has none.
-export default function TopStrip({ fetchFn, onLogout, mute, children }: { fetchFn?: typeof fetch; onLogout?: () => Promise<void>; mute?: ReactNode; children?: ReactNode }) {
+// controls (top-controls): Start monitoring (or Siren ON) and the jacket check, the first items of the top-right group.
+export default function TopStrip({ fetchFn, onLogout, mute, controls, children }: { fetchFn?: typeof fetch; onLogout?: () => Promise<void>; mute?: ReactNode; controls?: ReactNode; children?: ReactNode }) {
   const api = useMemo(() => defaultApi(fetchFn), [fetchFn]);
   const session = useLive((s) => s.session), monitoring = useLive((s) => s.monitoringActive), alerts = useLive((s) => s.alerts), episodes = useLive((s) => s.episodes), nodes = useLive((s) => s.nodes);
   const [sessions, setSessions] = useState(false), [settings, setSettings] = useState(false), [ending, setEnding] = useState(false), [ended, setEnded] = useState<EndBody | null>(null);
@@ -38,7 +39,8 @@ export default function TopStrip({ fetchFn, onLogout, mute, children }: { fetchF
           <span className="text-2xl font-bold tracking-tight">{session ? (session.session_label ?? `Session ${session.session_id}`) : 'No session'}</span>
           {session && <span data-testid="mode-word" className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-2 px-3 py-0.5 text-lg font-bold text-fg"><span aria-hidden="true" className={session.mode === 'LIVE' ? 'size-2 rounded-full bg-emerald-400' : 'size-2 rounded-full bg-dim'} />{session.mode === 'LIVE' ? 'LIVE' : 'TEST'}</span>}
         </span>
-        <span className="flex flex-wrap items-center gap-2">
+        <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
+          {controls}
           {mute}
           <button type="button" className={GHOST} aria-expanded={sessions} onClick={() => setSessions((v) => !v)}><Ico d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />Sessions</button>
           <button type="button" className={GHOST} aria-expanded={settings} onClick={() => setSettings((v) => !v)}><Ico d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" />Settings</button>

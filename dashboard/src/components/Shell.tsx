@@ -44,7 +44,8 @@ export default function Shell({ controller, bridge, silence, fetchFn, gate }: Sh
   const noData = useActiveFor(conn === 'CONNECTING', staleS * 1000);
   const wd = useWd((s) => s), unlocked = useAudio((s) => s.unlocked), blocked = useWearers(startBlocked), sessionId = useLive((s) => s.session?.session_id ?? null), lastSession = useRef<number | null>(null);
   const bar = gate ? <AudioBar gate={gate} before={<WearerConfirm api={defaultApi(fetchFn)} />} startBlocked={blocked} /> : null; // no top strip here (NO LIVE DATA): Mute stays on the bar
-  const barTop = gate ? <AudioBar gate={gate} before={<WearerConfirm api={defaultApi(fetchFn)} />} startBlocked={blocked} showMute={false} /> : null;
+  const barControls = gate ? <AudioBar gate={gate} part="controls" before={<WearerConfirm api={defaultApi(fetchFn)} />} startBlocked={blocked} /> : null; // top right of the header, left of Mute
+  const barNotices = gate ? <AudioBar gate={gate} part="notices" /> : null; // a row under the header, only while there is a message
 
   useEffect(() => {
     controller.start(); // opens /ws when a token is stored, otherwise shows Login
@@ -90,5 +91,5 @@ export default function Shell({ controller, bridge, silence, fetchFn, gate }: Sh
   // The worker's verdict covers a quiet /ws/tick or a quiet data socket while this page still looks connected: the red screen goes over the live screen.
   // Layout (part 29.7): one page scroll. The frame is at least a window high and grows with its content; the header (buttons, mode bar, sound bar) is not capped and the tray is not capped,
   // so the whole page, top bar included, scrolls together. System banners are listed in the Alerts tab, and a sticky strip shows the worst open item on the Dashboard tab.
-  return <div data-testid="frame" className="enter-fade flex min-h-dvh flex-col text-fg">{!wd.noData && <header data-testid="top" className="border-b border-line bg-surface/85 backdrop-blur"><TopStrip fetchFn={fetchFn} onLogout={onLogout} mute={gate ? <MuteControl gate={gate} /> : undefined}><ModeBar /><ReplayBar />{barTop}</TopStrip></header>}<LiveScreen chipsInStrip fetchFn={fetchFn} />{wd.noData && <NoLiveData sirenOn={wd.sirenOn} silenced={!wd.sirenOn} unlocked={unlocked} onSilence={silence} extra={bar} />}</div>;
+  return <div data-testid="frame" className="enter-fade flex min-h-dvh flex-col text-fg">{!wd.noData && <header data-testid="top" className="relative z-30 border-b border-line bg-surface/85 backdrop-blur"><TopStrip fetchFn={fetchFn} onLogout={onLogout} mute={gate ? <MuteControl gate={gate} /> : undefined} controls={barControls}><ModeBar /><ReplayBar />{barNotices}</TopStrip></header>}<LiveScreen chipsInStrip fetchFn={fetchFn} />{wd.noData && <NoLiveData sirenOn={wd.sirenOn} silenced={!wd.sirenOn} unlocked={unlocked} onSilence={silence} extra={bar} />}</div>;
 }

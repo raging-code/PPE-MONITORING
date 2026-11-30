@@ -96,7 +96,23 @@ describe('the jacket confirmation is a click, and it can be changed', () => {
     const h = host([ROW(1, null), ROW(2, null)]); live(false); setWearers([ROW(1, null), ROW(2, null)]); render(<Shell {...deps()} gate={mkGate(h.fetchFn)} fetchFn={h.fetchFn} />);
     await confirm(); await waitFor(() => expect(screen.queryByText(/Jackets confirmed/)).not.toBeNull()); expect(startBtn().disabled).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Change' }));
-    expect(screen.queryByText(/Jackets confirmed/)).toBeNull(); expect(screen.getByRole('group', { name: 'Who wears the jackets today' })).toBeTruthy(); expect(startBtn().disabled).toBe(true);
+    // top-controls: the choices open in a floating panel under the chip (the bar does not grow); Escape puts the old confirmation back
+    const panel = screen.getByRole('group', { name: 'Who wears the jackets today' }); expect(panel.className).toContain('absolute'); expect(startBtn().disabled).toBe(true);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('group', { name: 'Who wears the jackets today' })).toBeNull(); expect(screen.queryByText(/Jackets confirmed/)).not.toBeNull(); expect(startBtn().disabled).toBe(false);
+  });
+});
+
+describe('Start monitoring and the jacket check are in the top right', () => {
+  it('both sit in the top strip beside Mute alarms, and the first confirmation is inline (not floating)', () => {
+    const h = host([ROW(1, null)]); live(false); setWearers([ROW(1, null)]); render(<Shell {...deps()} gate={mkGate(h.fetchFn)} fetchFn={h.fetchFn} />);
+    const nav = screen.getByRole('navigation', { name: 'Session' }), group = screen.getByRole('group', { name: 'Who wears the jackets today' });
+    expect(nav.contains(startBtn())).toBe(true); expect(nav.contains(group)).toBe(true); expect(nav.contains(screen.getByRole('button', { name: 'Mute alarms' }))).toBe(true);
+    expect(group.className).not.toContain('absolute'); expect(screen.getByTestId('audio-bar').contains(startBtn())).toBe(true);
+  });
+  it('there is no row under the header while there is no message', () => {
+    const h = host([]); live(false); render(<Shell {...deps()} gate={mkGate(h.fetchFn)} fetchFn={h.fetchFn} />);
+    expect(screen.queryByTestId('audio-notices')).toBeNull();
   });
 });
 
@@ -110,6 +126,7 @@ describe('Mute alarms is in the top strip', () => {
   it('still asks first, mutes the host and shows Unmute in the top strip', async () => {
     const h = host([]); live(false); render(<Shell {...deps()} gate={mkGate(h.fetchFn)} fetchFn={h.fetchFn} />);
     fireEvent.click(screen.getByRole('button', { name: 'Mute alarms' })); expect(screen.getByRole('group', { name: 'Confirm mute' }).textContent).toContain('Mute all alarms?');
+    expect(screen.getByRole('group', { name: 'Confirm mute' }).className).toContain('absolute'); expect(screen.getByRole('button', { name: 'Mute alarms' })).toBeTruthy(); // floats under the button: the top bar does not grow
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Yes, mute' })); });
     expect(screen.getByRole('navigation', { name: 'Session' }).contains(screen.getByRole('button', { name: 'Unmute' }))).toBe(true); expect(h.calls).toContain('POST /api/audio/mute');
   });
