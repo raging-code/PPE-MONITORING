@@ -43,9 +43,9 @@ def test_an_optional_field_sent_as_null_is_cleared_and_a_required_one_is_refused
     client, _ = rig; add(client, max_hr=190, sex='F', years_service=4.5)
     assert edit(client, 1, max_hr=None, sex=None, years_service=None).json()['changed'] == ['sex', 'max_hr', 'years_service']
     x = row(client); assert (x['max_hr'], x['sex'], x['years_service']) == (None, None, None)
-    r = edit(client, 1, age_years=None); assert r.status_code == 422 and 'required' in r.json()['detail'] and row(client)['age_years'] == 34
+    r = edit(client, 1, age_years=None); assert r.status_code == 200 and r.json()['changed'] == ['age_years'] and row(client)['age_years'] is None      # Part 4a: optional now
 
-@pytest.mark.parametrize('fields,word', [(dict(age_years=99), 'age_years'), (dict(weight_kg=10), 'weight_kg'), (dict(resting_hr=10), 'resting_hr'), (dict(sex='Q'), 'sex'), (dict(full_name=' '), 'name'), (dict(), 'nothing')])
+@pytest.mark.parametrize('fields,word', [(dict(age_years=99), 'age_years'), (dict(weight_kg=10), 'weight_kg'), (dict(resting_hr=10), 'resting_hr'), (dict(sex='Q'), 'sex'), (dict(), 'nothing')])
 def test_an_edit_is_refused_with_its_sentence_and_changes_nothing(rig, fields, word):
     client, port = rig; add(client); port.audits.clear(); r = edit(client, 1, **fields)
     assert r.status_code == 422 and word in r.json()['detail'] and port.audits == [] and row(client)['age_years'] == 34 and row(client)['weight_kg'] == 82.5

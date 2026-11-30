@@ -119,10 +119,10 @@ export default function SettingsPanel({ api, onClose, saveDeps }: { api: Api; on
                     <thead><tr><th>Alias</th><th>Name</th><th>Jacket</th><th>Status</th><th>Age</th><th>Weight (kg)</th><th>Rest HR</th><th>Smoker</th><th><span className="sr-only">Actions</span></th></tr></thead>
                     <tbody>{rows.map((r) => <tr key={r.firefighter_id}>
                       <td><span className="rounded-full border border-rule bg-surface-2 px-3 py-0.5 font-semibold tracking-wide">{r.alias}</span></td>
-                      <td>{r.full_name}</td>
+                      <td>{r.full_name ?? '—'}</td>
                       <td>{!isWithdrawn(r) && r.active && r.node_id !== null ? <span className="rounded-full border border-rule bg-surface-2 px-3 py-0.5 font-semibold tracking-wide">{nodeAlias(r.node_id)}</span> : '—'}</td>
                       <td className="font-semibold">{isWithdrawn(r) ? 'Consent withdrawn' : r.active ? 'Active' : 'Inactive'}</td>
-                      <td>{r.age_years}</td><td>{r.weight_kg}</td><td>{r.resting_hr}</td><td>{r.smoker ? 'Yes' : 'No'}</td>
+                      <td>{r.age_years ?? '—'}</td><td>{r.weight_kg ?? '—'}</td><td>{r.resting_hr ?? '—'}</td><td>{r.smoker === null ? '—' : r.smoker ? 'Yes' : 'No'}</td>
                       <td>{isWithdrawn(r) ? null : <div className="flex justify-end gap-1.5"><button type="button" className={LINK} disabled={busy} aria-label={`Edit ${r.alias}`} onClick={() => startEdit(r)}>Edit</button><button type="button" className={LINK} disabled={busy} aria-label={r.active ? `Set ${r.alias} inactive` : `Set ${r.alias} active`} onClick={() => { void toggle(r); }}>{r.active ? 'Set inactive' : 'Set active'}</button><button type="button" className={LINK_DANGER} disabled={busy} aria-label={`Withdraw consent for ${r.alias}`} onClick={() => { setEditing(null); setWithdrawDate(''); setWithdrawForm(''); setWithdrawWitness(''); setConfirming(r); }}>Withdraw</button></div>}</td>
                     </tr>)}</tbody>
                   </table>
@@ -147,7 +147,7 @@ export default function SettingsPanel({ api, onClose, saveDeps }: { api: Api; on
                   <label className={LABEL}>Resting heart rate (bpm)<input className={FIELD} inputMode="numeric" value={editing.form.restingHr} onChange={(e) => setEdit('restingHr', e.target.value)} /></label>
                   <label className={LABEL}>Maximum heart rate (bpm, optional)<input className={FIELD} inputMode="numeric" value={editing.form.maxHr} onChange={(e) => setEdit('maxHr', e.target.value)} /></label>
                   <label className={LABEL}>Smoker
-                    <select aria-label="Smoker" className={FIELD} value={editing.form.smoker} onChange={(e) => setEdit('smoker', e.target.value as EditForm['smoker'])}><option value="no">Non-smoker</option><option value="yes">Smoker</option></select>
+                    <select aria-label="Smoker" className={FIELD} value={editing.form.smoker} onChange={(e) => setEdit('smoker', e.target.value as EditForm['smoker'])}><option value="">Not given</option><option value="no">Non-smoker</option><option value="yes">Smoker</option></select>
                   </label>
                   <label className={LABEL}>Sex (optional)
                     <select aria-label="Sex (optional)" className={FIELD} value={editing.form.sex} onChange={(e) => setEdit('sex', e.target.value as EditForm['sex'])}><option value="">Not stated</option><option value="F">F</option><option value="M">M</option><option value="X">X</option></select>
@@ -172,7 +172,7 @@ export default function SettingsPanel({ api, onClose, saveDeps }: { api: Api; on
                     <label className="flex min-w-0 flex-1 items-center gap-4"><span className="w-[90px] shrink-0 text-[19px] font-bold">{n.alias}</span>
                       <select aria-label={`Firefighter for ${n.alias}`} className={`${FIELD} max-w-[380px] flex-1`} value={chosen} disabled={busy} onChange={(e) => setPick((p) => ({ ...p, [n.node_id]: e.target.value }))}>
                         <option value="">Nobody</option>
-                        {active.filter((r) => r.node_id === null || r.node_id === n.node_id).map((r) => <option key={r.firefighter_id} value={String(r.firefighter_id)}>{r.alias} {r.full_name}</option>)}
+                        {active.filter((r) => r.node_id === null || r.node_id === n.node_id).map((r) => <option key={r.firefighter_id} value={String(r.firefighter_id)}>{r.full_name ? r.alias + ' ' + r.full_name : r.alias}</option>)}
                       </select>
                     </label>
                     <button type="button" className={SOFT} disabled={busy} aria-label={`Save who wears ${n.alias}`} onClick={() => { void assign(n.node_id, chosen); }}>Save</button>
@@ -190,6 +190,7 @@ export default function SettingsPanel({ api, onClose, saveDeps }: { api: Api; on
               <button type="button" className={SOLID} aria-expanded={open} onClick={() => { setOpen((v) => !v); setFormError(null); }}>Add firefighter</button>
               {open && (
                 <form onSubmit={(e) => { void submit(e); }} className={`${SUBFORM} grid gap-5 md:grid-cols-3`} aria-label="New firefighter">
+                  <p className="md:col-span-3">Everything here is optional except the consent tick, the consent form version and the witness name.</p>
                   <label className={`${LABEL} md:col-span-3`}>Full name<input className={FIELD} value={form.name} maxLength={80} autoComplete="off" onChange={(e) => set('name', e.target.value)} /></label>
                   <label className={LABEL}>Age (years)<input className={FIELD} inputMode="numeric" value={form.age} onChange={(e) => set('age', e.target.value)} /></label>
                   <label className={LABEL}>Height (cm)<input className={FIELD} inputMode="numeric" value={form.height} onChange={(e) => set('height', e.target.value)} /></label>
@@ -197,7 +198,7 @@ export default function SettingsPanel({ api, onClose, saveDeps }: { api: Api; on
                   <label className={LABEL}>Resting heart rate (bpm)<input className={FIELD} inputMode="numeric" value={form.restingHr} onChange={(e) => set('restingHr', e.target.value)} /></label>
                   <label className={LABEL}>Maximum heart rate (bpm, optional)<input className={FIELD} inputMode="numeric" value={form.maxHr} onChange={(e) => set('maxHr', e.target.value)} /></label>
                   <label className={LABEL}>Smoker
-                    <select aria-label="Smoker" className={FIELD} value={form.smoker} onChange={(e) => set('smoker', e.target.value as Form['smoker'])}><option value="">Choose</option><option value="no">Non-smoker</option><option value="yes">Smoker</option></select>
+                    <select aria-label="Smoker" className={FIELD} value={form.smoker} onChange={(e) => set('smoker', e.target.value as Form['smoker'])}><option value="">Not given</option><option value="no">Non-smoker</option><option value="yes">Smoker</option></select>
                   </label>
                   <label className={LABEL}>Sex (optional)
                     <select aria-label="Sex (optional)" className={FIELD} value={form.sex} onChange={(e) => set('sex', e.target.value as Form['sex'])}><option value="">Not stated</option><option value="F">F</option><option value="M">M</option><option value="X">X</option></select>

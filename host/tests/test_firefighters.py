@@ -20,7 +20,7 @@ def add(c, **over): return F.add_firefighter(c, NOW, **{**GOOD, **over})
 def audit(c): return c.execute('SELECT action, node_id, reason FROM audit_events ORDER BY audit_id').fetchall()
 
 def test_migration_0006_adds_the_tables_and_three_audit_actions(db):
-    assert applied_versions(db) == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    assert applied_versions(db) == [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     names = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type IN ('table','index')")}
     assert {'firefighters', 'firefighter_assignments', 'uq_assignment_open_node', 'uq_assignment_open_firefighter', 'idx_assignment_firefighter'} <= names
     a = {r[0] for r in db.execute('SELECT action FROM audit_actions')}
@@ -32,9 +32,9 @@ def test_add_gives_ffr_aliases_stores_the_profile_and_audits_without_the_name(db
     assert r == ('FFR-01', 'Sam Example', 34, 180, 82.5, 58, 0, 'v1', 'Witness One', 1)
     rows = audit(db); assert [x[0] for x in rows] == ['FIREFIGHTER_ADDED'] * 2 and not any('Sam' in (x[2] or '') or 'Pat' in (x[2] or '') for x in rows)
 
-@pytest.mark.parametrize('over, word', [(dict(consent=False), 'consent'), (dict(consent=None), 'consent'), (dict(consent_witness=' '), 'witness'), (dict(consent_form_version=''), 'form version'), (dict(full_name=''), 'name'),
+@pytest.mark.parametrize('over, word', [(dict(consent=False), 'consent'), (dict(consent=None), 'consent'), (dict(consent_witness=' '), 'witness'), (dict(consent_form_version=''), 'form version'), (dict(full_name='x' * 81), 'name'),
     (dict(age_years=15), 'age_years'), (dict(height_cm=300), 'height_cm'), (dict(weight_kg=20), 'weight_kg'), (dict(resting_hr=20), 'resting_hr'), (dict(max_hr=58), 'max_hr'), (dict(sex='Q'), 'sex'),
-    (dict(consent_date='2999-01-01'), 'future'), (dict(consent_date='28/11/2026'), 'YYYY-MM-DD'), (dict(age_years=None), 'age_years')])
+    (dict(consent_date='2999-01-01'), 'future'), (dict(consent_date='28/11/2026'), 'YYYY-MM-DD'), (dict(smoker='maybe'), 'smoker')])
 def test_a_bad_profile_is_refused_and_nothing_is_written(db, over, word):
     with pytest.raises(F.FirefighterError, match=word): add(db, **over)
     assert db.execute('SELECT COUNT(*) FROM firefighters').fetchone()[0] == 0 and audit(db) == []

@@ -16,9 +16,9 @@ describe('checkForm', () => {
     expect(checkForm({ ...OK, maxHr: '190', years: '7.5', sex: 'F', smoker: 'yes', date: '' }, TODAY)).toMatchObject({ body: { max_hr: 190, years_service: 7.5, sex: 'F', smoker: true, consent_date: null } });
   });
   it.each([
-    [{ name: '' }, 'Full name is required.'], [{ age: '99' }, 'Age must be 16 to 80.'], [{ age: '3.5' }, 'Age must be a whole number.'], [{ weight: 'abc' }, 'Weight must be a number.'],
-    [{ height: '' }, 'Height is required.'], [{ restingHr: '20' }, 'Resting heart rate must be 30 to 120.'], [{ maxHr: '50' }, 'Maximum heart rate must be 100 to 230.'], [{ maxHr: '100', restingHr: '110' }, 'Maximum heart rate must be above the resting heart rate.'],
-    [{ smoker: '' as const }, 'Say whether the firefighter smokes.'], [{ consent: false }, 'Tick the consent box: a profile is saved only with consent.'], [{ formVersion: ' ' }, 'The consent form version is required.'],
+    [{ age: '99' }, 'Age must be 16 to 80.'], [{ age: '3.5' }, 'Age must be a whole number.'], [{ weight: 'abc' }, 'Weight must be a number.'],
+    [{ restingHr: '20' }, 'Resting heart rate must be 30 to 120.'], [{ maxHr: '50' }, 'Maximum heart rate must be 100 to 230.'], [{ maxHr: '100', restingHr: '110' }, 'Maximum heart rate must be above the resting heart rate.'],
+    [{ consent: false }, 'Tick the consent box: a profile is saved only with consent.'], [{ formVersion: ' ' }, 'The consent form version is required.'],
     [{ witness: '' }, 'The consent witness is required.'], [{ date: '2026-12-01' }, 'The consent date cannot be in the future.'], [{ date: '28/11/2026' }, 'The consent date must be a date.'],
   ])('refuses %j with one sentence', (over, sentence) => { expect(checkForm({ ...OK, ...over }, TODAY)).toEqual({ error: sentence }); });
 });

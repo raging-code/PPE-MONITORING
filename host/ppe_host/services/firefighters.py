@@ -30,6 +30,13 @@ def _text(name, v, limit):
     if len(s) > limit: raise FirefighterError('%s is at most %d characters' % (name, limit))
     return s
 
+def _opt_text(name, v, limit):
+    """Part 4a: an optional text. Blank or None is "not given" and gives None; a text that is too long is refused."""
+    s = (v or '').strip()
+    if not s: return None
+    if len(s) > limit: raise FirefighterError('%s is at most %d characters' % (name, limit))
+    return s
+
 def consent_ts_of(date_text, now_ms):
     """The consent date as ms (00:00 UTC of YYYY-MM-DD), or now when none is given. A date later than tomorrow is refused."""
     if not date_text: return now_ms
@@ -65,17 +72,17 @@ def _txn(conn, fn):
 
 def alias_of(firefighter_id): return 'FFR-%02d' % firefighter_id
 
-def check_profile(*, full_name, age_years, height_cm, weight_kg, resting_hr, smoker, consent, consent_form_version, consent_witness, consent_date=None, sex=None, max_hr=None, years_service=None, now_ms):
+def check_profile(*, consent, consent_form_version, consent_witness, now_ms, full_name=None, age_years=None, height_cm=None, weight_kg=None, resting_hr=None, smoker=None, consent_date=None, sex=None, max_hr=None, years_service=None):      # Part 4a: only the consent record is required
     """S8-2: the checks of a new profile, shared by the CLI and the REST route. Returns the row values without the id: (name, sex, age, height, weight, resting_hr, max_hr, smoker 0/1, years_service, consent_ts,
     form version, witness). Refuses a profile without consent, with a value out of range or with max_hr not above resting_hr. No message holds the name."""
     if consent is not True: raise FirefighterError('consent must be given and recorded before a profile is saved')
-    name = _text('name', full_name, 80); form = _text('consent form version', consent_form_version, 40); witness = _text('consent witness', consent_witness, 80)
-    age = _num('age_years', age_years, True, True); h = _num('height_cm', height_cm, True, True); w = _num('weight_kg', weight_kg, True, False); rhr = _num('resting_hr', resting_hr, True, True)
+    name = _opt_text('name', full_name, 80); form = _text('consent form version', consent_form_version, 40); witness = _text('consent witness', consent_witness, 80)
+    age = _num('age_years', age_years, False, True); h = _num('height_cm', height_cm, False, True); w = _num('weight_kg', weight_kg, False, False); rhr = _num('resting_hr', resting_hr, False, True)
     mhr = _num('max_hr', max_hr, False, True); ys = _num('years_service', years_service, False, False)
-    if mhr is not None and mhr <= rhr: raise FirefighterError('max_hr must be above resting_hr')
+    if mhr is not None and rhr is not None and mhr <= rhr: raise FirefighterError('max_hr must be above resting_hr')
     if sex is not None and sex not in SEX: raise FirefighterError('sex must be one of %s' % ', '.join(SEX))
-    if smoker not in (0, 1, True, False): raise FirefighterError('smoker must be yes or no')
-    return (name, sex, age, h, w, rhr, mhr, int(bool(smoker)), ys, consent_ts_of(consent_date, now_ms), form, witness)
+    if smoker is not None and smoker not in (0, 1, True, False): raise FirefighterError('smoker must be yes or no')
+    return (name, sex, age, h, w, rhr, mhr, None if smoker is None else int(bool(smoker)), ys, consent_ts_of(consent_date, now_ms), form, witness)
 
 def insert_stmt(values, firefighter_id, now_ms):
     """(sql, params) of the INSERT for check_profile's values; the alias is FFR-NN from the id."""
@@ -83,7 +90,7 @@ def insert_stmt(values, firefighter_id, now_ms):
     return ('INSERT INTO firefighters(firefighter_id, alias, full_name, sex, age_years, height_cm, weight_kg, resting_hr, max_hr, smoker, years_service, consent_ts, consent_form_version, consent_witness, active, created_ts)'
             ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)', (firefighter_id, alias_of(firefighter_id), name, sex, age, h, w, rhr, mhr, smoker, ys, cts, form, witness, now_ms))
 
-def add_firefighter(conn, now_ms, *, full_name, age_years, height_cm, weight_kg, resting_hr, smoker, consent, consent_form_version, consent_witness, consent_date=None, sex=None, max_hr=None, years_service=None):
+def add_firefighter(conn, now_ms, *, consent, consent_form_version, consent_witness, full_name=None, age_years=None, height_cm=None, weight_kg=None, resting_hr=None, smoker=None, consent_date=None, sex=None, max_hr=None, years_service=None):
     """Returns (firefighter_id, alias). The alias is FFR-NN from the id. Refuses what check_profile refuses."""
     if consent is not True: raise FirefighterError('consent must be given and recorded before a profile is saved (--consent)')
     v = check_profile(full_name=full_name, age_years=age_years, height_cm=height_cm, weight_kg=weight_kg, resting_hr=resting_hr, smoker=smoker, consent=consent, consent_form_version=consent_form_version,
@@ -153,18 +160,18 @@ def plan_edit(conn, firefighter_id, changes, now_ms):
     if row[-1] is not None: raise FirefighterError('%s withdrew consent and the profile cannot be edited' % row[0], 'conflict')
     cur = dict(zip(EDIT_FIELDS, row[1:-1])); new = dict(cur)
     for k, v in changes.items():
-        if k == 'full_name': new[k] = _text('name', v, 80)
+        if k == 'full_name': new[k] = _opt_text('name', v, 80)
         elif k == 'sex':
             if v is not None and v not in SEX: raise FirefighterError('sex must be one of %s' % ', '.join(SEX))
             new[k] = v
         elif k == 'smoker':
-            if v not in (0, 1, True, False): raise FirefighterError('smoker must be yes or no')
-            new[k] = int(bool(v))
-        elif k in ('age_years', 'height_cm', 'resting_hr'): new[k] = _num(k, v, True, True)
-        elif k == 'weight_kg': new[k] = _num(k, v, True, False)
+            if v is not None and v not in (0, 1, True, False): raise FirefighterError('smoker must be yes or no')
+            new[k] = None if v is None else int(bool(v))
+        elif k in ('age_years', 'height_cm', 'resting_hr'): new[k] = _num(k, v, False, True)
+        elif k == 'weight_kg': new[k] = _num(k, v, False, False)
         elif k == 'max_hr': new[k] = _num(k, v, False, True)
         else: new[k] = _num(k, v, False, False)      # years_service
-    if new['max_hr'] is not None and new['max_hr'] <= new['resting_hr']: raise FirefighterError('max_hr must be above resting_hr')
+    if new['max_hr'] is not None and new['resting_hr'] is not None and new['max_hr'] <= new['resting_hr']: raise FirefighterError('max_hr must be above resting_hr')
     changed = [k for k in EDIT_FIELDS if k in changes and new[k] != cur[k]]
     if not changed: return 'unchanged', [], None, row[0], []
     stmts = [('UPDATE firefighters SET ' + ', '.join('%s = ?' % k for k in changed) + ' WHERE firefighter_id = ?', tuple(new[k] for k in changed) + (firefighter_id,))]

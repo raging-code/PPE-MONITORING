@@ -50,7 +50,7 @@ describe('Settings', () => {
     const h = host(); await open(h); await screen.findByText('Sam Example');
     expect(screen.queryByRole('form', { name: 'New firefighter' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Add firefighter' })); expect(screen.getByRole('form', { name: 'New firefighter' })).not.toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Save firefighter' })); expect((await screen.findByRole('alert')).textContent).toBe('Full name is required.');
+    fireEvent.click(screen.getByRole('button', { name: 'Save firefighter' })); expect((await screen.findByRole('alert')).textContent).toBe('Tick the consent box: a profile is saved only with consent.');
     expect(h.calls.filter((c) => c.method === 'POST')).toHaveLength(0);
   });
   it('without the consent tick nothing is sent', async () => {

@@ -345,34 +345,34 @@ class BannerAckResp(_Strict):
     acknowledged_ts: int
 
 # ---- S8-2 (ADR 0071): firefighter profiles and who wears which jacket. The ranges are checked in services/firefighters.py (one place for the CLI and the route), so a value out of range is a 422 with its sentence. ----
-class FirefighterAddReq(_Strict):
-    full_name: str = Field(min_length=1, max_length=80)      # personal data: stored, shown on the Settings screen only, never in the audit log, the wire or an export
-    sex: Optional[Literal['F', 'M', 'X']]
-    age_years: int
-    height_cm: int
-    weight_kg: float
-    resting_hr: int
-    max_hr: Optional[int]
-    smoker: bool
-    years_service: Optional[float]
+class FirefighterAddReq(_Strict):      # Part 4a: every field is optional except consent, consent_form_version and consent_witness; a field left out or sent as null is "not given"
+    full_name: Optional[str] = Field(default=None, max_length=80)      # personal data: stored, shown on the Settings screen only, never in the audit log, the wire or an export; blank = not given
+    sex: Optional[Literal['F', 'M', 'X']] = None
+    age_years: Optional[int] = None
+    height_cm: Optional[int] = None
+    weight_kg: Optional[float] = None
+    resting_hr: Optional[int] = None
+    max_hr: Optional[int] = None
+    smoker: Optional[bool] = None
+    years_service: Optional[float] = None
     consent: bool                                            # must be true; the host refuses a profile without it
     consent_form_version: str = Field(min_length=1, max_length=40)
     consent_witness: str = Field(min_length=1, max_length=80)
-    consent_date: Optional[str]                              # YYYY-MM-DD, null = today
+    consent_date: Optional[str] = None                       # YYYY-MM-DD, null or left out = today
 class FirefighterAddResp(_Strict):
     firefighter_id: int
     alias: str
-class FirefighterRow(_Strict):
+class FirefighterRow(_Strict):      # Part 4a: every profile value can be null (not given)
     firefighter_id: int
     alias: str
-    full_name: str
+    full_name: Optional[str]
     sex: Optional[Literal['F', 'M', 'X']]
-    age_years: int
-    height_cm: int
-    weight_kg: float
-    resting_hr: int
+    age_years: Optional[int]
+    height_cm: Optional[int]
+    weight_kg: Optional[float]
+    resting_hr: Optional[int]
     max_hr: Optional[int]
-    smoker: bool
+    smoker: Optional[bool]
     years_service: Optional[float]
     consent_ts: int
     consent_form_version: str

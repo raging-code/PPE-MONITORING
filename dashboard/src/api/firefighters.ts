@@ -5,13 +5,13 @@ import { realSaveDeps, type SaveDeps } from './shift.ts';
 
 export type Sex = 'F' | 'M' | 'X';
 export interface FirefighterRow {
-  firefighter_id: number; alias: string; full_name: string; sex: Sex | null; age_years: number; height_cm: number; weight_kg: number; resting_hr: number; max_hr: number | null;
-  smoker: boolean; years_service: number | null; consent_ts: number; consent_form_version: string; active: boolean; node_id: number | null;
+  firefighter_id: number; alias: string; full_name: string | null; sex: Sex | null; age_years: number | null; height_cm: number | null; weight_kg: number | null; resting_hr: number | null; max_hr: number | null;
+  smoker: boolean | null; years_service: number | null; consent_ts: number; consent_form_version: string; active: boolean; node_id: number | null;
   consent_withdrawn_ts?: number | null;      // ADR 0074: when the person withdrew consent; absent or null = not withdrawn (an older host sends no such field)
 }
 export const isWithdrawn = (r: FirefighterRow): boolean => r.consent_withdrawn_ts != null;
 export interface AddBody {
-  full_name: string; sex: Sex | null; age_years: number; height_cm: number; weight_kg: number; resting_hr: number; max_hr: number | null; smoker: boolean; years_service: number | null;
+  full_name: string | null; sex: Sex | null; age_years: number | null; height_cm: number | null; weight_kg: number | null; resting_hr: number | null; max_hr: number | null; smoker: boolean | null; years_service: number | null;
   consent: boolean; consent_form_version: string; consent_witness: string; consent_date: string | null;
 }
 export interface AddedBody { firefighter_id: number; alias: string }
@@ -24,7 +24,7 @@ export const postAssign = (api: Api, nodeId: number, firefighterId: number | nul
 
 export const postActive = (api: Api, firefighterId: number, active: boolean): Promise<ActionResult<ActiveBody>> => request<ActiveBody>(api, 'POST', '/api/firefighters/active', { firefighter_id: firefighterId, active });
 // ADR 0074: edit a profile and withdraw consent.
-export type EditBody = { firefighter_id: number } & Partial<{ full_name: string; sex: Sex | null; age_years: number; height_cm: number; weight_kg: number; resting_hr: number; max_hr: number | null; smoker: boolean; years_service: number | null }>;
+export type EditBody = { firefighter_id: number } & Partial<{ full_name: string | null; sex: Sex | null; age_years: number | null; height_cm: number | null; weight_kg: number | null; resting_hr: number | null; max_hr: number | null; smoker: boolean | null; years_service: number | null }>;
 export interface EditedBody { firefighter_id: number; alias: string; result: 'changed' | 'unchanged'; changed: string[] }
 export interface WithdrawnBody { firefighter_id: number; alias: string; result: 'withdrawn' | 'unchanged' }
 export const postEdit = (api: Api, body: EditBody): Promise<ActionResult<EditedBody>> => request<EditedBody>(api, 'POST', '/api/firefighters/edit', body);
@@ -125,38 +125,36 @@ function num(label: string, text: string, [lo, hi]: readonly [number, number], i
 // The first problem as one sentence, or the body to send. today is YYYY-MM-DD in this screen's local date.
 export function checkForm(f: Form, today: string): { error: string } | { body: AddBody } {
   const name = f.name.trim(), form = f.formVersion.trim(), witness = f.witness.trim();
-  if (!name) return { error: 'Full name is required.' };
   if (name.length > 80) return { error: 'Full name is at most 80 characters.' };
-  const age = num('Age', f.age, RANGES.age, true, true), height = num('Height', f.height, RANGES.height, true, true), weight = num('Weight', f.weight, RANGES.weight, false, true);
-  const rhr = num('Resting heart rate', f.restingHr, RANGES.restingHr, true, true), mhr = num('Maximum heart rate', f.maxHr, RANGES.maxHr, true, false), ys = num('Years of service', f.years, RANGES.years, false, false);
+  const age = num('Age', f.age, RANGES.age, true, false), height = num('Height', f.height, RANGES.height, true, false), weight = num('Weight', f.weight, RANGES.weight, false, false);
+  const rhr = num('Resting heart rate', f.restingHr, RANGES.restingHr, true, false), mhr = num('Maximum heart rate', f.maxHr, RANGES.maxHr, true, false), ys = num('Years of service', f.years, RANGES.years, false, false);
   for (const n of [age, height, weight, rhr, mhr, ys]) if ('error' in n) return { error: n.error };
-  if (f.smoker === '') return { error: 'Say whether the firefighter smokes.' };
-  const a = age as { value: number }, h = height as { value: number }, w = weight as { value: number }, r = rhr as { value: number }, m = mhr as { value: number | null }, y = ys as { value: number | null };
-  if (m.value !== null && m.value <= r.value) return { error: 'Maximum heart rate must be above the resting heart rate.' };
+  const a = age as { value: number | null }, h = height as { value: number | null }, w = weight as { value: number | null }, r = rhr as { value: number | null }, m = mhr as { value: number | null }, y = ys as { value: number | null };
+  if (m.value !== null && r.value !== null && m.value <= r.value) return { error: 'Maximum heart rate must be above the resting heart rate.' };
   if (!f.consent) return { error: 'Tick the consent box: a profile is saved only with consent.' };
   if (!form) return { error: 'The consent form version is required.' };
   if (!witness) return { error: 'The consent witness is required.' };
   if (f.date && !/^\d{4}-\d{2}-\d{2}$/.test(f.date)) return { error: 'The consent date must be a date.' };
   if (f.date > today) return { error: 'The consent date cannot be in the future.' };
-  return { body: { full_name: name, sex: f.sex === '' ? null : f.sex, age_years: a.value, height_cm: h.value, weight_kg: w.value, resting_hr: r.value, max_hr: m.value, smoker: f.smoker === 'yes', years_service: y.value,
+  return { body: { full_name: name === '' ? null : name, sex: f.sex === '' ? null : f.sex, age_years: a.value, height_cm: h.value, weight_kg: w.value, resting_hr: r.value, max_hr: m.value, smoker: f.smoker === '' ? null : f.smoker === 'yes', years_service: y.value,
     consent: true, consent_form_version: form, consent_witness: witness, consent_date: f.date === '' ? null : f.date } };
 }
 // ---- the Edit form (ADR 0074): the same fields and ranges as the Add form, starting at what the host has; only what differs is sent ----
-export interface EditForm { name: string; age: string; height: string; weight: string; restingHr: string; maxHr: string; sex: '' | Sex; smoker: 'yes' | 'no'; years: string }
-export const editFormOf = (r: FirefighterRow): EditForm => ({ name: r.full_name, age: String(r.age_years), height: String(r.height_cm), weight: String(r.weight_kg), restingHr: String(r.resting_hr),
-  maxHr: r.max_hr === null ? '' : String(r.max_hr), sex: r.sex ?? '', smoker: r.smoker ? 'yes' : 'no', years: r.years_service === null ? '' : String(r.years_service) });
+export interface EditForm { name: string; age: string; height: string; weight: string; restingHr: string; maxHr: string; sex: '' | Sex; smoker: '' | 'yes' | 'no'; years: string }
+export const editFormOf = (r: FirefighterRow): EditForm => ({ name: r.full_name ?? '', age: r.age_years === null ? '' : String(r.age_years), height: r.height_cm === null ? '' : String(r.height_cm), weight: r.weight_kg === null ? '' : String(r.weight_kg), restingHr: r.resting_hr === null ? '' : String(r.resting_hr),
+  maxHr: r.max_hr === null ? '' : String(r.max_hr), sex: r.sex ?? '', smoker: r.smoker === null ? '' : r.smoker ? 'yes' : 'no', years: r.years_service === null ? '' : String(r.years_service) });
 // The first problem as one sentence, or the body with only the fields that differ from the row. Nothing differs: 'Nothing was changed.'
 export function checkEdit(f: EditForm, row: FirefighterRow): { error: string } | { body: EditBody } {
   const name = f.name.trim();
-  if (!name) return { error: 'Full name is required.' };
   if (name.length > 80) return { error: 'Full name is at most 80 characters.' };
-  const age = num('Age', f.age, RANGES.age, true, true), height = num('Height', f.height, RANGES.height, true, true), weight = num('Weight', f.weight, RANGES.weight, false, true);
-  const rhr = num('Resting heart rate', f.restingHr, RANGES.restingHr, true, true), mhr = num('Maximum heart rate', f.maxHr, RANGES.maxHr, true, false), ys = num('Years of service', f.years, RANGES.years, false, false);
+  const age = num('Age', f.age, RANGES.age, true, false), height = num('Height', f.height, RANGES.height, true, false), weight = num('Weight', f.weight, RANGES.weight, false, false);
+  const rhr = num('Resting heart rate', f.restingHr, RANGES.restingHr, true, false), mhr = num('Maximum heart rate', f.maxHr, RANGES.maxHr, true, false), ys = num('Years of service', f.years, RANGES.years, false, false);
   for (const n of [age, height, weight, rhr, mhr, ys]) if ('error' in n) return { error: n.error };
-  const a = age as { value: number }, h = height as { value: number }, w = weight as { value: number }, r = rhr as { value: number }, m = mhr as { value: number | null }, y = ys as { value: number | null };
-  if (m.value !== null && m.value <= r.value) return { error: 'Maximum heart rate must be above the resting heart rate.' };
-  const body: EditBody = { firefighter_id: row.firefighter_id }, sex = f.sex === '' ? null : f.sex, smoker = f.smoker === 'yes';
-  if (name !== row.full_name) body.full_name = name;
+  const a = age as { value: number | null }, h = height as { value: number | null }, w = weight as { value: number | null }, r = rhr as { value: number | null }, m = mhr as { value: number | null }, y = ys as { value: number | null };
+  if (m.value !== null && r.value !== null && m.value <= r.value) return { error: 'Maximum heart rate must be above the resting heart rate.' };
+  const body: EditBody = { firefighter_id: row.firefighter_id }, sex = f.sex === '' ? null : f.sex, smoker = f.smoker === '' ? null : f.smoker === 'yes';
+  const nm = name === '' ? null : name;      // Part 4b: a blank name clears the name
+  if (nm !== row.full_name) body.full_name = nm;
   if (sex !== row.sex) body.sex = sex;
   if (a.value !== row.age_years) body.age_years = a.value;
   if (h.value !== row.height_cm) body.height_cm = h.value;

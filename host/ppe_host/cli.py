@@ -239,7 +239,7 @@ def _ff_run(a, cmd, fn):
     except (SettingsError, ffs.FirefighterError) as e: return _fail(cmd, str(e))
 def cmd_add_firefighter(a):
     def go(ffs, conn, now):
-        fid, alias = ffs.add_firefighter(conn, now, full_name=a.name, age_years=a.age, height_cm=a.height_cm, weight_kg=a.weight_kg, resting_hr=a.resting_hr, smoker=a.smoker == 'yes', consent=a.consent,
+        fid, alias = ffs.add_firefighter(conn, now, full_name=a.name, age_years=a.age, height_cm=a.height_cm, weight_kg=a.weight_kg, resting_hr=a.resting_hr, smoker=None if a.smoker is None else a.smoker == 'yes', consent=a.consent,
                                          consent_form_version=a.consent_form_version, consent_witness=a.consent_witness, consent_date=a.consent_date, sex=a.sex, max_hr=a.max_hr, years_service=a.years_service)
         print('add-firefighter: firefighter_id %d, alias %s (the name is stored for the Settings screen and is not shown anywhere else)' % (fid, alias)); return 0
     return _ff_run(a, 'add-firefighter', go)
@@ -259,8 +259,8 @@ def cmd_set_roster(a):
         r = ffs.set_roster_active(conn, now, a.node, a.active); print('set-roster: node %d active=%d, %s (takes effect at the next host start)' % (a.node, a.active, r)); return 0
     return _ff_run(a, 'set-roster', go)
 COMMANDS.update({
-    'add-firefighter': (cmd_add_firefighter, [('--name', {'required': True, 'help': 'full name, stored for the Settings screen only; the alias FFR-NN is what everything else shows'}), ('--age', {'type': int, 'required': True}), ('--height-cm', {'type': int, 'required': True}),
-        ('--weight-kg', {'type': float, 'required': True}), ('--resting-hr', {'type': int, 'required': True, 'help': 'resting heart rate in beats per minute'}), ('--smoker', {'choices': ['yes', 'no'], 'required': True}),
+    'add-firefighter': (cmd_add_firefighter, [('--name', {'help': 'full name (optional), stored for the Settings screen only; the alias FFR-NN is what everything else shows'}), ('--age', {'type': int, 'help': 'optional'}), ('--height-cm', {'type': int, 'help': 'optional'}),
+        ('--weight-kg', {'type': float, 'help': 'optional'}), ('--resting-hr', {'type': int, 'help': 'resting heart rate in beats per minute (optional)'}), ('--smoker', {'choices': ['yes', 'no'], 'help': 'optional'}),
         ('--sex', {'choices': ['F', 'M', 'X']}), ('--max-hr', {'type': int, 'help': 'measured maximum heart rate (optional)'}), ('--years-service', {'type': float, 'help': 'years as a firefighter (optional)'}),
         ('--consent', {'action': 'store_true', 'help': 'the person has agreed; required'}), ('--consent-date', {'help': 'YYYY-MM-DD (default today)'}), ('--consent-form-version', {'required': True}), ('--consent-witness', {'required': True})] + OPERATOR_FLAGS),
     'list-firefighters': (cmd_list_firefighters, [('--show-names', {'action': 'store_true', 'help': 'also print the full names'})] + OPERATOR_FLAGS),

@@ -44,9 +44,7 @@ describe('checkEdit', () => {
   });
   it('gives the first problem as one sentence, with the same ranges as the Add form', () => {
     const e = (over: Partial<ReturnType<typeof editFormOf>>) => checkEdit({ ...editFormOf(ROW), ...over }, ROW);
-    expect(e({ name: ' ' })).toEqual({ error: 'Full name is required.' });
     expect(e({ age: '99' })).toEqual({ error: 'Age must be 16 to 80.' });
-    expect(e({ weight: '' })).toEqual({ error: 'Weight is required.' });
     expect(e({ age: '3.5' })).toEqual({ error: 'Age must be a whole number.' });
     expect(e({ maxHr: '50' })).toEqual({ error: 'Maximum heart rate must be 100 to 230.' });
     expect(e({ restingHr: '120', maxHr: '110' })).toEqual({ error: 'Maximum heart rate must be above the resting heart rate.' });
