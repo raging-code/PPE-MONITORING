@@ -15,6 +15,7 @@ import AudioBar from './AudioBar.tsx'; // P22c-3: banners next
 import MuteControl from './MuteControl.tsx'; // ADR 0085: Mute is in the top strip
 import { ModeBar } from './SystemBanners.tsx'; // P22c-4: top strip next
 import ReplayBar from './ReplayBar.tsx'; // S7-5b: Pause and Resume of a REPLAY host
+import AlertPopup from './AlertPopup.tsx'; // part 1: new alerts pop up and can be closed
 import TopStrip, { defaultApi } from './TopStrip.tsx';
 import WearerConfirm from './WearerConfirm.tsx'; // S8-3b: who wears each jacket, before Start monitoring
 import { resetWearers, startBlocked, unconfirmWearers, useWearers } from '../store/wearers.ts';
@@ -91,5 +92,5 @@ export default function Shell({ controller, bridge, silence, fetchFn, gate }: Sh
   // The worker's verdict covers a quiet /ws/tick or a quiet data socket while this page still looks connected: the red screen goes over the live screen.
   // Layout (part 29.7): one page scroll. The frame is at least a window high and grows with its content; the header (buttons, mode bar, sound bar) is not capped and the tray is not capped,
   // so the whole page, top bar included, scrolls together. System banners are listed in the Alerts tab, and a sticky strip shows the worst open item on the Dashboard tab.
-  return <div data-testid="frame" className="enter-fade flex min-h-dvh flex-col text-fg">{!wd.noData && <header data-testid="top" className="relative z-30 border-b border-line bg-surface/85 backdrop-blur"><TopStrip fetchFn={fetchFn} onLogout={onLogout} mute={gate ? <MuteControl gate={gate} /> : undefined} controls={barControls}><ModeBar /><ReplayBar />{barNotices}</TopStrip></header>}<LiveScreen chipsInStrip fetchFn={fetchFn} />{wd.noData && <NoLiveData sirenOn={wd.sirenOn} silenced={!wd.sirenOn} unlocked={unlocked} onSilence={silence} extra={bar} />}</div>;
+  return <div data-testid="frame" className="enter-fade flex min-h-dvh flex-col text-fg">{!wd.noData && <header data-testid="top" className="relative z-30 border-b border-line bg-surface/85 backdrop-blur"><TopStrip fetchFn={fetchFn} onLogout={onLogout} mute={gate ? <MuteControl gate={gate} /> : undefined} controls={barControls}><ModeBar /><ReplayBar />{barNotices}</TopStrip></header>}<LiveScreen chipsInStrip fetchFn={fetchFn} />{!wd.noData && <AlertPopup />}{wd.noData && <NoLiveData sirenOn={wd.sirenOn} silenced={!wd.sirenOn} unlocked={unlocked} onSilence={silence} extra={bar} />}</div>;
 }
