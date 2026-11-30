@@ -30,10 +30,15 @@ describe('repeat alerts join their card (3.3)', () => {
 });
 
 describe('cards', () => {
-  it('makes one card per responder, highest level line first, and orders cards danger first then oldest', () => {
+  it('makes one card per alert, even on the same responder, and orders cards danger first then oldest', () => {
     const c = cards([mk('heat', 'WARNING', { node_id: 2 }), mk('battery_low', 'WARNING', { node_id: 1 }), mk('man_down', 'DANGER', { node_id: 1 }), mk('link_lost', 'DANGER', { node_id: 3, raised_ts: 1 })]).cards;
-    expect(c.map((x) => [x.key, x.level])).toEqual([['n3', 'DANGER'], ['n1', 'DANGER'], ['n2', 'WARNING']]);
-    expect(c[1].lines.map((l) => l.alert.alert_type)).toEqual(['man_down', 'battery_low']);
+    expect(c.map((x) => [x.key, x.level])).toEqual([['l3-link_lost', 'DANGER'], ['l1-man_down', 'DANGER'], ['l2-heat', 'WARNING'], ['l1-battery_low', 'WARNING']]);
+    for (const x of c) expect(x.lines).toHaveLength(1);
+  });
+  it('keeps the key of a card while repeats join it, and gives an acknowledged alert a key of its own', () => {
+    const k = (al: AlertBody[]) => cards(al).cards.map((x) => x.key);
+    expect(k([mk('heat', 'WARNING'), mk('heat', 'WARNING')])).toEqual(['l1-heat']);
+    expect(k([mk('heat', 'WARNING', { alert_id: 900, acknowledged_ts: 5 }), mk('heat', 'WARNING')])).toEqual(expect.arrayContaining(['l#900', 'l1-heat']));
   });
   it('gives an unverified alert its own dashed card and an estimate a slim card, neither with a level colour', () => {
     const c = cards([mk('man_down', 'DANGER'), mk('unauth_alert', 'NONE'), mk('estimate', 'NONE')]);
@@ -51,7 +56,7 @@ describe('cards', () => {
   it('signs a card so a new raise or a higher level reopens it', () => {
     const a = mk('heat', 'WARNING'), sig = (al: AlertBody[]) => cards(al).cards[0].sig;
     expect(sig([a])).toBe(sig([a]));
-    expect(sig([a, mk('battery_low', 'WARNING')])).not.toBe(sig([a]));
+    expect(sig([a, { ...a, alert_id: a.alert_id + 50 }])).not.toBe(sig([a])); // a new raise of the same alert
     expect(sig([{ ...a, level: 'DANGER' }])).not.toBe(sig([a]));
   });
 });
@@ -65,7 +70,7 @@ describe('text', () => {
   });
   it('formats elapsed time and the chip text', () => {
     expect([formatElapsed(-5), formatElapsed(9000), formatElapsed(124999), formatElapsed(3725000)]).toEqual(['0:00', '0:09', '2:04', '1:02:05']);
-    const c = cards([mk('man_down', 'DANGER', { raised_ts: 1001 }), mk('mayday', 'DANGER', { raised_ts: 1002 })]).cards[0];
+    const c = cards([mk('man_down', 'DANGER', { raised_ts: 1001 }), mk('man_down', 'DANGER', { raised_ts: 1002 })]).cards[0];
     expect(chipText(c, { 1: NODE }, 126000)).toBe('FF-01 DANGER ×2 2:04');
   });
 });

@@ -13,11 +13,11 @@ export const MAX_POPUP = 4; // items drawn at once; "Close all" still closes the
 const wordOf = (c: Card): string => (c.kind === 'unauth' ? 'UNVERIFIED' : c.kind === 'slim' ? 'ESTIMATE' : levelView(c.level).word);
 const waiting = (c: Card) => c.lines.filter((l) => !l.cleared && l.alert.acknowledged_ts === null);
 
-export function popupItems(cards: Card[], slim: Card[], banners: BannerView[], minimized: Record<string, string>, bannerSeen: Record<string, string>, nodes: Record<number, NodeSnap>): PopupItem[] {
+export function popupItems(cards: Card[], slim: Card[], banners: BannerView[], minimized: Record<string, string>, bannerSeen: Record<string, string>, nodes: Record<number, NodeSnap>, closed: Record<string, string> = {}): PopupItem[] {
   const out: PopupItem[] = [];
   for (const c of [...cards, ...slim]) {
     const open = waiting(c);
-    if (open.length === 0 || minimized[c.key] === c.sig) continue;
+    if (open.length === 0 || minimized[c.key] === c.sig || closed[c.key] === c.sig) continue;
     out.push({ id: 'card:' + c.key, source: 'card', key: c.key, sig: c.sig, level: c.level, icon: levelView(c.level).icon, heading: wordOf(c), text: lineText(open[0].alert, c.node_id === null ? undefined : nodes[c.node_id]), extra: open.length - 1 });
   }
   for (const b of banners) {

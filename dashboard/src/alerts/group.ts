@@ -1,4 +1,4 @@
-// Turns the ordered tray (rules.ts) into cards (design 3.3): one card per responder with its alerts as lines,
+// Turns the ordered tray (rules.ts) into cards (design 3.3): one card per alert (the same alert type on a responder is one line with a count),
 // repeats joined into one line with a count, one dashed card per unverified alert, one slim card per estimate.
 import type { AlertBody, NodeSnap } from '../gen/ws.ts';
 import { entryFor, LEVEL_RANK, renderText, type Level } from './catalog.ts';
@@ -34,13 +34,16 @@ function mk(key: string, kind: CardKind, node_id: number | null, lines: Line[]):
   return { key, kind, node_id, level, lines: ls, raised_ts: Math.min(...ls.map((l) => l.alert.raised_ts)), sig: `${Math.max(...ls.flatMap((l) => l.ids))}:${level}` };
 }
 
+// One card per alert (the same type on the same responder, not yet acknowledged, is already one line with a count). Alerts of one responder no longer share a card.
+// The key stays the same while repeats join the line, so a minimized card stays minimized until the signature changes (a new raise or a higher level).
 export function buildCards(t: { cards: TrayItem[]; slim: TrayItem[] }): { cards: Card[]; slim: Card[] } {
-  const byNode = new Map<number | null, Line[]>(), cards: Card[] = [];
+  const cards: Card[] = [];
   for (const l of mergeRepeats(t.cards)) {
-    if (entryFor(l.alert.alert_type)?.class === 'security') cards.push(mk(`u${l.alert.alert_id}`, 'unauth', l.alert.node_id, [l]));
-    else byNode.set(l.alert.node_id, [...(byNode.get(l.alert.node_id) ?? []), l]);
+    const a = l.alert;
+    if (entryFor(a.alert_type)?.class === 'security') cards.push(mk(`u${a.alert_id}`, 'unauth', a.node_id, [l]));
+    else cards.push(mk(a.acknowledged_ts === null ? `l${a.node_id ?? 0}-${a.alert_type}` : `l#${a.alert_id}`, 'responder', a.node_id, [l]));
   }
-  for (const [n, ls] of byNode) cards.push(mk(`n${n ?? 0}`, 'responder', n, ls));
+
   return { cards: cards.sort(cardSort), slim: mergeRepeats(t.slim).map((l) => mk(`e${l.alert.alert_id}`, 'slim', l.alert.node_id, [l])).sort(cardSort) };
 }
 

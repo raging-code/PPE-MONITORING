@@ -32,7 +32,7 @@ describe('alert card keyboard selection', () => {
   it('the heading of a responder card holds a real, focusable button with the level and the alias', () => {
     load([body(1, 'man_down', 'DANGER', 1)]);
     render(<LiveScreen />);
-    const btn = within(within(card('n1')).getByRole('heading')).getByRole('button');
+    const btn = within(within(card('l1-man_down')).getByRole('heading')).getByRole('button');
     expect(btn.tagName).toBe('BUTTON');
     expect(btn.getAttribute('type')).toBe('button');
     expect(btn.tabIndex).toBe(0);
@@ -45,14 +45,14 @@ describe('alert card keyboard selection', () => {
     load([body(1, 'man_down', 'DANGER', 1)]);
     render(<LiveScreen />);
     uiStore.setState({ selected: 2 });
-    fireEvent.click(within(within(card('n1')).getByRole('heading')).getByRole('button'));
+    fireEvent.click(within(within(card('l1-man_down')).getByRole('heading')).getByRole('button'));
     expect(uiStore.getState().selected).toBe(1);
   });
   it('the card itself stays a plain region: no role and no tabindex, so no button sits inside another interactive element', () => {
     load([body(1, 'man_down', 'DANGER', 1)]);
     render(<LiveScreen />);
-    expect(card('n1').getAttribute('role')).toBeNull();
-    expect(card('n1').getAttribute('tabindex')).toBeNull();
+    expect(card('l1-man_down').getAttribute('role')).toBeNull();
+    expect(card('l1-man_down').getAttribute('tabindex')).toBeNull();
   });
   it('a card that is not a responder card has no heading button', () => {
     load([body(5, 'estimate', 'NONE', 1)]);

@@ -52,8 +52,8 @@ describe('alert cards', () => {
   it('every card shows its catalog text with the live value', () => {
     load([body(1, 'co_threshold', 'WARNING', 1)]);
     render(<LiveScreen />);
-    expect(within(card('n1')).queryByText('FF-01 CO 52 ppm, SCBA OFF')).not.toBeNull();
-    expect(card('n1').textContent).toContain('WARNING');
+    expect(within(card('l1-co_threshold')).queryByText('FF-01 CO 52 ppm, SCBA OFF')).not.toBeNull();
+    expect(card('l1-co_threshold').textContent).toContain('WARNING');
   });
   it('an estimate card has a dashed border and a grey label, never a level colour', () => {
     load([body(5, 'estimate', 'NONE', 1)]);
@@ -71,58 +71,60 @@ describe('alert cards', () => {
     expect(within(c).queryByText('unverified')).not.toBeNull();
     expect(within(c).queryByText('×3')).not.toBeNull();
   });
-  it('a repeat alert joins its card with a count; after Acknowledge a new raise is a new line', () => {
+  it('a repeat alert joins its card with a count; after Acknowledge a new raise is a new card', () => {
     load([body(5, 'co_threshold', 'WARNING', 1, { cleared_ts: 1100 }), body(6, 'co_threshold', 'WARNING', 1)]);
     const { unmount } = render(<LiveScreen />);
-    expect(within(card('n1')).getAllByText('FF-01 CO 52 ppm, SCBA OFF')).toHaveLength(1);
-    expect(within(card('n1')).queryByText('×2')).not.toBeNull();
+    expect(within(card('l1-co_threshold')).getAllByText('FF-01 CO 52 ppm, SCBA OFF')).toHaveLength(1);
+    expect(within(card('l1-co_threshold')).queryByText('×2')).not.toBeNull();
     unmount();
     load([body(5, 'co_threshold', 'WARNING', 1, { acknowledged_ts: 1200 }), body(6, 'co_threshold', 'WARNING', 1)]);
     render(<LiveScreen />);
-    expect(within(card('n1')).getAllByText('FF-01 CO 52 ppm, SCBA OFF')).toHaveLength(2);
-    expect(within(card('n1')).queryByText('×2')).toBeNull();
+    expect(within(card('l#5')).getAllByText('FF-01 CO 52 ppm, SCBA OFF')).toHaveLength(1); // the acknowledged one stands alone ...
+    expect(within(card('l1-co_threshold')).getAllByText('FF-01 CO 52 ppm, SCBA OFF')).toHaveLength(1); // ... and the new raise is its own card
+    expect(within(card('l1-co_threshold')).queryByText('×2')).toBeNull();
   });
   it('a cleared alert that nobody acknowledged stays, marked cleared', () => {
     load([body(5, 'co_threshold', 'WARNING', 1, { cleared_ts: 1100 })]);
     render(<LiveScreen />);
-    expect(within(card('n1')).queryByText('cleared')).not.toBeNull();
+    expect(within(card('l1-co_threshold')).queryByText('cleared')).not.toBeNull();
   });
-  it('shows 3 lines and "+n more", which opens inside the card', () => {
+  it('gives every alert of one responder its own card, never one shared card', () => {
     load([body(1, 'man_down', 'DANGER', 1), body(2, 'co_threshold', 'DANGER', 1), body(3, 'heat', 'WARNING', 1), body(4, 'battery_low', 'WARNING', 1)]);
     render(<LiveScreen />);
-    expect(within(card('n1')).getAllByRole('listitem')).toHaveLength(3);
-    fireEvent.click(within(card('n1')).getByRole('button', { name: '+1 more' }));
-    expect(within(card('n1')).getAllByRole('listitem')).toHaveLength(4);
+    for (const k of ['l1-man_down', 'l1-co_threshold', 'l1-heat', 'l1-battery_low']) expect(within(card(k)).getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByTestId('tray').querySelectorAll('[data-kind="responder"]')).toHaveLength(4);
+    expect(screen.queryByRole('button', { name: /more/ })).toBeNull();
   });
   it('Minimize turns a card into a chip with alias, level, count and elapsed time; the chip reopens it; a new raise reopens it too', () => {
     load([body(1, 'man_down', 'DANGER', 1), body(2, 'mayday', 'DANGER', 1)]);
     render(<LiveScreen />);
-    fireEvent.click(within(card('n1')).getByRole('button', { name: 'Minimize' }));
-    expect(screen.queryByTestId('card-n1')).toBeNull();
-    expect(screen.getByTestId('chip-n1').textContent).toBe('FF-01 DANGER ×2 2:04');
-    fireEvent.click(screen.getByTestId('chip-n1'));
-    expect(screen.queryByTestId('card-n1')).not.toBeNull();
-    fireEvent.click(within(card('n1')).getByRole('button', { name: 'Minimize' }));
-    act(() => { liveStore.setState(apply(liveStore.getState(), alertMsg(1, { alert_id: 9, node_id: 1, alert_type: 'heat', level: 'WARNING', episode_id: null }) as unknown as ServerMessage).state); });
-    expect(screen.queryByTestId('card-n1')).not.toBeNull();
+    fireEvent.click(within(card('l1-man_down')).getByRole('button', { name: 'Minimize' }));
+    expect(screen.queryByTestId('card-l1-man_down')).toBeNull();
+    expect(screen.queryByTestId('card-l1-mayday')).not.toBeNull(); // the other alert of the jacket is a card of its own and stays
+    expect(screen.getByTestId('chip-l1-man_down').textContent).toBe('FF-01 DANGER ×1 2:04');
+    fireEvent.click(screen.getByTestId('chip-l1-man_down'));
+    expect(screen.queryByTestId('card-l1-man_down')).not.toBeNull();
+    fireEvent.click(within(card('l1-man_down')).getByRole('button', { name: 'Minimize' }));
+    act(() => { liveStore.setState(apply(liveStore.getState(), alertMsg(1, { alert_id: 9, node_id: 1, alert_type: 'man_down', level: 'DANGER', episode_id: null }) as unknown as ServerMessage).state); });
+    expect(screen.queryByTestId('card-l1-man_down')).not.toBeNull(); // a new raise of the same alert reopens it
   });
   it('a safety card cannot be dismissed; an estimate card can', () => {
     load([body(1, 'man_down', 'DANGER', 1), body(5, 'estimate', 'NONE', 2)]);
     render(<LiveScreen />);
-    expect(within(card('n1')).queryByRole('button', { name: 'Dismiss' })).toBeNull();
+    expect(within(card('l1-man_down')).queryByRole('button', { name: 'Dismiss' })).toBeNull();
     fireEvent.click(within(card('e5')).getByRole('button', { name: 'Dismiss' }));
     expect(screen.queryByTestId('card-e5')).toBeNull();
-    expect(screen.queryByTestId('card-n1')).not.toBeNull();
+    expect(screen.queryByTestId('card-l1-man_down')).not.toBeNull();
   });
   it('a card flashes only while an alert is open and unacknowledged', () => {
     load([body(1, 'heat', 'WARNING', 1)]);
     const { unmount } = render(<LiveScreen />);
-    expect(card('n1').className).toContain('flash');
+    expect(card('l1-heat').className).toContain('flash');
     expect(screen.getByTestId('node-1').className).toContain('flash');
     unmount();
     load([body(1, 'heat', 'WARNING', 1, { acknowledged_ts: 1200 })]);
     render(<LiveScreen />);
-    expect(card('n1').className).not.toContain('flash');
+    expect(card('l#1').className).not.toContain('flash'); // acknowledged: the card key is l#<alert id>
   });
 });
 
@@ -136,7 +138,7 @@ describe('selection and tray', () => {
     expect(uiStore.getState().selected).toBe(2);
     expect(screen.getByTestId('node-2').getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByTestId('node-1').className).toContain('flash'); // the entry flashes instead
-    fireEvent.click(card('n1'));
+    fireEvent.click(card('l1-man_down'));
     expect(uiStore.getState().selected).toBe(1);
   });
   it('3 responders in alert plus 1 estimate make 3 safety cards and 1 slim card, all in normal flow', () => {

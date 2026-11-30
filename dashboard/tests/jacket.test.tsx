@@ -58,10 +58,10 @@ describe('grid failure', () => {
     render(<LiveScreen grid={Broken} actions={createActions({ fetchFn, getToken: () => 't' })} />);
     expect(screen.getByTestId('jacket-fallback').textContent).toBe('Jacket view unavailable');
     expect(screen.getByTestId('node-1').textContent).toContain('DANGER');
-    expect(screen.getByTestId('card-n1').className).toContain('flash');
-    await act(async () => { fireEvent.click(within(screen.getByTestId('card-n1')).getByRole('button', { name: 'Acknowledge' })); });
+    expect(screen.getByTestId('card-l1-man_down').className).toContain('flash');
+    await act(async () => { fireEvent.click(within(screen.getByTestId('card-l1-man_down')).getByRole('button', { name: 'Acknowledge' })); });
     expect(calls).toEqual(['/api/episodes/3/ack']);
-    expect(screen.getByTestId('card-n1').className).not.toContain('flash');
+    expect((document.querySelector('[data-testid^="card-l"]') as HTMLElement).className).not.toContain('flash'); // an acknowledged alert's card has the key l#<alert id>
     vi.restoreAllMocks();
   });
   it('a failure on one responder does not hide the grid of the next one', () => {

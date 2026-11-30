@@ -24,7 +24,7 @@ const load = (over: Record<string, unknown> = {}, nodes = [node(1), node(2)]) =>
   liveStore.setState(apply(initialState('CONNECTING'), snapshot({ srv_ts: 2000, roster, nodes, ...over }) as unknown as ServerMessage).state);
 });
 const screenUnderTest = () => render(<><LiveScreen /><AlertPopup /></>); // LiveScreen draws the chips of minimized cards itself
-beforeEach(() => { wdStore.setState({ noData: false, sirenOn: false }); uiStore.setState({ selected: null, minimized: {}, dismissed: {}, bannerSeen: {}, tab: 'dashboard' }); });
+beforeEach(() => { wdStore.setState({ noData: false, sirenOn: false }); uiStore.setState({ selected: null, minimized: {}, dismissed: {}, bannerSeen: {}, popupClosed: {}, tab: 'dashboard' }); });
 afterEach(cleanup);
 
 describe('the alerts pop-up', () => {
@@ -36,10 +36,10 @@ describe('the alerts pop-up', () => {
     load({ open_alerts: [alertBody(2, 'man_down', 'DANGER', 2)] }, [node(1), node(2, 'DANGER')]); screenUnderTest();
     const p = screen.getByTestId('alert-popup'); expect(p.textContent).toContain('DANGER'); expect(p.textContent).toContain('FF-02'); expect(p.textContent).toContain('New alerts (1)');
   });
-  it('Close minimizes the card: the pop-up goes, a chip appears and the card leaves the tray', () => {
+  it('Close only closes the pop-up: no chip appears and the card stays in the Alerts tab', () => {
     load({ open_alerts: [alertBody(2, 'man_down', 'DANGER', 2)] }, [node(1), node(2, 'DANGER')]); screenUnderTest();
     fireEvent.click(within(screen.getByTestId('alert-popup')).getByRole('button', { name: /Close alert/ }));
-    expect(screen.queryByTestId('alert-popup')).toBeNull(); expect(screen.getByTestId('chip-n2')).toBeTruthy(); expect(screen.queryByTestId('card-n2')).toBeNull();
+    expect(screen.queryByTestId('alert-popup')).toBeNull(); expect(screen.queryByTestId('chip-l2-man_down')).toBeNull(); expect(screen.queryByTestId('card-l2-man_down')).not.toBeNull();
   });
   it('a closed card pops up again when it gets a new alert (new signature)', () => {
     load({ open_alerts: [alertBody(2, 'man_down', 'DANGER', 2)] }, [node(1), node(2, 'DANGER')]); screenUnderTest();
@@ -87,6 +87,6 @@ describe('popupItems (pure)', () => {
     expect(popupItems([], [], [{ ...b, acked: true }], {}, {}, nodes)).toHaveLength(0);
     expect(popupItems([], [], [b], {}, { logging_fault: 'fault' }, nodes)).toHaveLength(0);
     expect(popupItems([], [], [b], {}, { logging_fault: 'older text' }, nodes)).toHaveLength(1);
-    expect(v.cards.length).toBe(1);
+    expect(v.cards.length).toBe(2); // one card per alert
   });
 });

@@ -41,7 +41,7 @@ test('man-down message received to pop-up visible: 500 ms or less over 100 event
   });
 
   await signInAndWaitLive(page);
-  const card = page.getByTestId('card-n1');
+  const card = page.getByTestId('card-l1-man_down');
   await expect(card).toHaveCount(0);
 
   for (let id = 1; id <= EVENTS; id++) {

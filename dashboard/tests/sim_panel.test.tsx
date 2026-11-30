@@ -26,7 +26,7 @@ beforeEach(() => {
   window.localStorage.clear();
   simStore.setState({ open: false, nodeId: null, seq: 0, items: {} });
   wdStore.setState({ noData: false, sirenOn: false });
-  uiStore.setState({ selected: null, minimized: {}, dismissed: {}, bannerSeen: {}, tab: 'dashboard' });
+  uiStore.setState({ selected: null, minimized: {}, dismissed: {}, bannerSeen: {}, popupClosed: {}, tab: 'dashboard' });
 });
 afterEach(cleanup);
 

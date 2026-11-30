@@ -32,7 +32,7 @@ function host() {
   })) as unknown as typeof fetch;
   return { calls, answer: (status: number, b: unknown) => act(async () => { waiting.shift()?.({ status, body: b }); await Promise.resolve(); await Promise.resolve(); }), actions: createActions({ fetchFn, getToken: () => 't' }) };
 }
-const card = () => screen.getByTestId('card-n1');
+const card = () => document.querySelector('[data-testid^="card-l"]') as HTMLElement; // the one alert card (key l<node>-<type>)
 
 beforeEach(() => { uiStore.setState({ selected: null, minimized: {}, dismissed: {} }); acksStore.setState({ acks: {} }); });
 afterEach(cleanup);

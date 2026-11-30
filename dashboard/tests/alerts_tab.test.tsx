@@ -45,7 +45,7 @@ describe('the alerts column beside the jacket card', () => {
   });
   it('a danger alert puts its card in the column, with its icon and word', () => {
     load({ open_alerts: [alertBody(2, 'man_down', 'DANGER', 2)] }, [node(1), node(2, 'DANGER')]); render(<LiveScreen />);
-    const card = screen.getByTestId('card-n2'); expect(screen.getByTestId('panel-alerts').contains(card)).toBe(true); expect(card.textContent).toContain('DANGER'); expect(card.textContent).toContain('✖');
+    const card = screen.getByTestId('card-l2-man_down'); expect(screen.getByTestId('panel-alerts').contains(card)).toBe(true); expect(card.textContent).toContain('DANGER'); expect(card.textContent).toContain('✖');
     expect(screen.queryByTestId('alerts-clear')).toBeNull();
   });
   it('BASE OFFLINE is listed in full in the column, and so is an information notice', () => {

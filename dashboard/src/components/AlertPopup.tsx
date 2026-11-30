@@ -8,26 +8,28 @@ import { levelView } from '../alerts/style.ts';
 import { cn } from '../lib/utils.ts';
 import { useLive } from '../store/live.ts';
 import { useWd } from '../store/watchdog.ts';
-import { minimizeCard, seeBanner, useUi } from '../store/ui.ts';
+import { closePopup, seeBanner, useUi } from '../store/ui.ts';
 import { useAcks } from '../store/actions.ts';
 
-// Part 1: new alerts pop up at the bottom right, away from the buttons at the top. It does not dim the page and takes no focus, so the commander keeps working.
-// Close on an alert card minimizes it (it waits as a chip at the top). Close on a system problem hides the pop-up only; the problem stays in the Alerts column.
+// New alerts pop up in the middle of the screen over a dimmed, blurred page, one row per alert (z-40: under the SIM button at z-[60]; Settings, Sessions and the red NO LIVE DATA screen are z-50).
+// Close only closes the pop-up row: the alert card stays in the Alerts tab (it is not minimized), and a system problem stays listed in the Alerts column.
+// A new raise or a higher level of the same alert opens its pop-up again.
 // z-40: under Settings, Sessions and the red NO LIVE DATA screen (z-50).
 const BTN = 'min-h-11 shrink-0 rounded-xl border border-line bg-surface-2 px-4 text-base font-semibold text-fg hover:bg-surface-3';
 
 export default function AlertPopup() {
   const alerts = useLive((s) => s.alerts), nodes = useLive((s) => s.nodes), acks = useAcks((s) => s.acks), recovering = useLive((s) => s.recovering), banners = useLive((s) => s.banners), bannerAck = useLive((s) => s.bannerAck);
-  const dismissed = useUi((s) => s.dismissed), minimized = useUi((s) => s.minimized), bannerSeen = useUi((s) => s.bannerSeen), noData = useWd((s) => s.noData);
+  const dismissed = useUi((s) => s.dismissed), minimized = useUi((s) => s.minimized), bannerSeen = useUi((s) => s.bannerSeen), popupClosed = useUi((s) => s.popupClosed), noData = useWd((s) => s.noData);
   const items = useMemo(() => {
     const v = buildCards(trayOrder(overlayAcks(Object.values(alerts), acks), new Set(Object.keys(dismissed).map(Number))));
-    return popupItems(v.cards, v.slim, bannersFor({ recovering, banners, bannerAck }), minimized, bannerSeen, nodes);
-  }, [alerts, acks, dismissed, minimized, bannerSeen, recovering, banners, bannerAck, nodes]);
+    return popupItems(v.cards, v.slim, bannersFor({ recovering, banners, bannerAck }), minimized, bannerSeen, nodes, popupClosed);
+  }, [alerts, acks, dismissed, minimized, bannerSeen, popupClosed, recovering, banners, bannerAck, nodes]);
   if (noData || items.length === 0) return null;
-  const close = (i: PopupItem) => (i.source === 'card' ? minimizeCard(i.key, i.sig) : seeBanner(i.key, i.sig));
+  const close = (i: PopupItem) => (i.source === 'card' ? closePopup(i.key, i.sig) : seeBanner(i.key, i.sig));
   const shown = items.slice(0, MAX_POPUP), hidden = items.length - shown.length;
   return (
-    <section aria-label="New alerts" aria-live="assertive" data-testid="alert-popup" className="pop fixed bottom-4 right-4 z-40 w-[min(28rem,calc(100vw-2rem))] space-y-3 rounded-3xl border border-line bg-surface p-4 text-fg shadow-2xl shadow-black/50">
+    <div data-testid="alert-popup-backdrop" className="fixed inset-0 z-40 grid place-items-center overflow-y-auto bg-black/50 p-4 backdrop-blur-md">
+    <section aria-label="New alerts" aria-live="assertive" data-testid="alert-popup" className="pop relative max-h-[calc(100dvh-2rem)] w-[min(32rem,100%)] space-y-3 overflow-y-auto rounded-3xl border border-line bg-surface p-4 text-fg shadow-2xl shadow-black/50">
       <div className="flex items-center justify-between gap-3">
         <h2 className="m-0 text-lg font-bold">New alerts ({items.length})</h2>
         {items.length > 1 && <button type="button" data-testid="popup-close-all" className={BTN} onClick={() => items.forEach(close)}>Close all</button>}
@@ -45,5 +47,6 @@ export default function AlertPopup() {
       </ul>
       {hidden > 0 && <p className="m-0 text-sm text-muted">+{hidden} more. Close one to see the next.</p>}
     </section>
+    </div>
   );
 }
