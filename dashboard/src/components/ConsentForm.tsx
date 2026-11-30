@@ -31,10 +31,12 @@ export default function ConsentForm({ busy, onAccept, onDecline, onClose }: { bu
           <button type="button" aria-label="Close consent form" className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-rule bg-transparent text-xl text-muted hover:bg-surface-2 hover:text-fg" onClick={onClose}>✕</button>
         </div>
         <p className="m-0 text-muted">Read this to the firefighter before adding them. Their answer applies to the firefighter you add next.</p>
-        <div role="region" aria-label="Consent form text" tabIndex={0} className="sleek-scroll min-h-0 flex-1 space-y-3 overflow-y-auto rounded-xl border border-rule bg-surface-2 p-5">
-          <h4 className="m-0 text-lg font-bold">{CONSENT_TITLE}</h4>
-          <p className="m-0 text-muted">Form version {CONSENT_FORM_VERSION}</p>
-          {CONSENT_PARAGRAPHS.map((p) => <p key={p} className="m-0">{p}</p>)}
+        <div role="region" aria-label="Consent form text" tabIndex={0} className="sleek-scroll min-h-0 flex-1 overflow-y-auto rounded-xl border border-rule bg-surface-2 p-5 md:p-6">
+          <h4 className="m-0 text-xl font-bold leading-snug">{CONSENT_TITLE}</h4>
+          <p className="mb-5 mt-1 border-b border-rule pb-4 text-[15px] text-muted">Form version {CONSENT_FORM_VERSION}</p>
+          <div className="flex flex-col gap-4 leading-relaxed">
+            {CONSENT_PARAGRAPHS.map((p) => <p key={p} className="m-0">{p}</p>)}
+          </div>
         </div>
         <div className="flex flex-wrap gap-3">
           <button type="button" className={SOLID} disabled={busy} onClick={onAccept}>Accept</button>
