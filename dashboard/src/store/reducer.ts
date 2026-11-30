@@ -2,7 +2,7 @@
 // apply() returns resync = true when the message cannot be trusted (an increment before the
 // snapshot, or a gap in srv_seq): the caller reconnects, and the host sends a snapshot first.
 import type {
-  AdvisoryMsg, AlertBody, Banners, EpisodeBody, NodeSnap, ReadingMsg, ReplayInfo, RosterRow, ServerMessage, SessionInfo,
+  AdvisoryMsg, AlertBody, Banners, EpisodeBody, MlMsg, NodeSnap, ReadingMsg, ReplayInfo, RosterRow, ServerMessage, SessionInfo,
 } from '../gen/ws.ts';
 import { appendPoint } from '../alerts/trend.ts';
 
@@ -10,6 +10,9 @@ export type Conn = 'CONNECTING' | 'LIVE' | 'LOGIN' | 'FORBIDDEN';
 
 // What a reading carries beyond the snapshot's node record (P22d-1): the Details row and the stillness estimate of the side panel read it.
 export interface ReadingDetail { posture: ReadingMsg['posture']; stillness_s: number; rssi: number | null; snr: number | null }
+
+// Part 2: the latest ml message of a jacket (the CO forecast). Absent until the host sends one; the host has no model yet, so the side panel then says Untrained.
+export type MlInfo = Pick<MlMsg, 'forecast_5min_ppm' | 'early_warning' | 'anomaly_unusual' | 'cohb_low' | 'cohb_high'> & { srv_ts: number };
 
 export interface LiveState {
   conn: Conn;
@@ -27,6 +30,7 @@ export interface LiveState {
   advisories: Record<number, Omit<AdvisoryMsg, 'v' | 'type' | 'srv_seq' | 'srv_ts'> & { srv_ts: number }>;
   coHistory: Record<string, number[][]>;
   detail: Record<number, ReadingDetail>;
+  ml: Record<number, MlInfo>; // Part 2: the CO forecast per jacket
   banners: Banners | null;
   bannerAck: Record<string, number>;
   rejectedFrames: number;
@@ -36,7 +40,7 @@ export interface LiveState {
 export function initialState(conn: Conn): LiveState {
   return {
     conn, epoch: null, lastSeq: -1, lastSrvTs: null, recovering: false, monitoringActive: false,
-    session: null, replay: null, roster: [], nodes: {}, alerts: {}, episodes: {}, advisories: {}, coHistory: {}, detail: {},
+    session: null, replay: null, roster: [], nodes: {}, alerts: {}, episodes: {}, advisories: {}, coHistory: {}, detail: {}, ml: {},
     banners: null, bannerAck: {}, rejectedFrames: 0, constants: {},
   };
 }
@@ -57,7 +61,7 @@ export function apply(s: LiveState, m: ServerMessage): { state: LiveState; resyn
         monitoringActive: m.monitoring_active, session: m.session, replay: m.replay ?? null, roster: m.roster,
         nodes: byId(m.nodes, (n) => n.node_id), alerts: byId(m.open_alerts, (a) => a.alert_id),
         episodes: byId(m.open_episodes, (e) => e.episode_id), advisories: {},
-        coHistory: m.co_history_30m, detail: {}, banners: m.banners, bannerAck: {}, rejectedFrames: 0,
+        coHistory: m.co_history_30m, detail: {}, ml: {}, banners: m.banners, bannerAck: {}, rejectedFrames: 0,
         constants: m.constants,
       },
     };
@@ -123,8 +127,11 @@ export function apply(s: LiveState, m: ServerMessage): { state: LiveState; resyn
     case 'advisory':
       n.advisories = { ...s.advisories, [m.node_id]: { node_id: m.node_id, risk: m.risk, reasons: m.reasons, action: m.action, quality: m.quality, source: m.source, srv_ts: m.srv_ts } };
       break;
+    case 'ml':
+      n.ml = { ...s.ml, [m.node_id]: { forecast_5min_ppm: m.forecast_5min_ppm, early_warning: m.early_warning, anomaly_unusual: m.anomaly_unusual, cohb_low: m.cohb_low, cohb_high: m.cohb_high, srv_ts: m.srv_ts } };
+      break;
     default:
-      break; // tick and ml only move lastSeq and lastSrvTs
+      break; // tick only moves lastSeq and lastSrvTs
   }
   return { state: n, resync: false };
 }

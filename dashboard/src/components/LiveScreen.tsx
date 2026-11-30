@@ -38,7 +38,7 @@ export default function LiveScreen({ actions = defaultActions, grid, chipsInStri
   const view = useMemo(() => buildCards(trayOrder(list, new Set(Object.keys(dismissed).map(Number)))), [list, dismissed]);
   const current = selected ?? roster[0]?.node_id ?? null;
   const coHistory = useLive((s) => s.coHistory), limits = useMemo(() => limitsFrom(consts), [consts]), rl = useMemo(() => limitsOf(consts), [consts]);
-  const detail = useLive((s) => s.detail), advisories = useLive((s) => s.advisories);
+  const detail = useLive((s) => s.detail), advisories = useLive((s) => s.advisories), ml = useLive((s) => s.ml);
   const noData = useWd((s) => s.noData), sum = useAlertSummary();
   const flashing = new Set(view.cards.filter(isFlashing).map((c) => c.node_id));
   const online = roster.filter((r) => r.active && nodes[r.node_id] && nodes[r.node_id].last_rx_ts !== null); // a never-heard jacket has no row of its own: the jacket card says Not connected
@@ -68,7 +68,7 @@ export default function LiveScreen({ actions = defaultActions, grid, chipsInStri
               limits={{ bat_warn_pct: Number(consts.bat_warn_pct ?? CONSTANTS.bat_warn_pct), co_clamp_max_ppm: Number(consts.co_clamp_max_ppm ?? CONSTANTS.co_clamp_max_ppm) }}>
               {/* Part 29.6: the readings sit inside the jacket card, under the 3D stage, instead of in a column beside it. */}
               <Boundary key={current} text="Readings unavailable">
-                <SidePanel embedded node={nodes[current]} now={now} detail={detail[current]} advisory={advisories[current]} k={rl}>
+                <SidePanel embedded node={nodes[current]} now={now} detail={detail[current]} ml={ml?.[current]} advisory={advisories[current]} k={rl}>
                   <Boundary key={current} text="Chart unavailable">
                     <CoChart alias={nodes[current].alias} history={coHistory[current]} now={now ?? 0} limits={limits} unreliable={nodes[current].co_validity === 'UNRELIABLE'} />
                   </Boundary>

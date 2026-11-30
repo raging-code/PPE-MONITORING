@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react';
 import type { NodeSnap } from '../gen/ws.ts';
-import type { ReadingDetail } from '../store/reducer.ts';
+import type { MlInfo, ReadingDetail } from '../store/reducer.ts';
 import { advisoryLine, readingRows, type ReadingLimits } from '../alerts/readings.ts';
 import { cn } from '../lib/utils.ts';
 
 export interface SidePanelProps {
-  node: NodeSnap; now: number | null; detail?: ReadingDetail; k: ReadingLimits;
+  node: NodeSnap; now: number | null; detail?: ReadingDetail; ml?: MlInfo; k: ReadingLimits;
   advisory?: { risk: string; action: string; quality: 'high' | 'medium' | 'low' };
   children?: ReactNode; // the one CO chart slot (3.1)
   embedded?: boolean; // part 29.6: drawn inside the jacket card (no card of its own)
@@ -13,8 +13,8 @@ export interface SidePanelProps {
 // Side panel (3.1, 3.2): at most 8 rows, the advisory line and one chart. Grey is text colour only, so no new colour pair is introduced.
 // S7-12 (ADR 0082): each row is a name on the left and its value on the right, under one short heading; the responder's name stays in it for screen readers only.
 // Part 29.7: inside the jacket card the rows become small tiles (name above, value below) on the left and the CO chart sits on the right, so the block reads as two tidy columns.
-export default function SidePanel({ node, now, detail, k, advisory, children, embedded = false }: SidePanelProps) {
-  const rows = readingRows(node, now, detail, k), last = rows[rows.length - 1], adv = advisory && advisoryLine(advisory);
+export default function SidePanel({ node, now, detail, ml, k, advisory, children, embedded = false }: SidePanelProps) {
+  const rows = readingRows(node, now, detail, k, ml), last = rows[rows.length - 1], adv = advisory && advisoryLine(advisory);
   const list = (
     <dl className={cn('m-0', embedded ? 'grid grid-cols-2 gap-px border-y border-[#3a3f48] bg-[#3a3f48] md:grid-cols-3' : 'space-y-1.5')}>
       {rows.slice(0, -1).map((r) => (
@@ -22,6 +22,11 @@ export default function SidePanel({ node, now, detail, k, advisory, children, em
           <dt className="text-base font-medium text-muted">{r.label}</dt>
           <dd className={cn('m-0 text-xl font-semibold text-fg', r.tone === 'grey' && 'text-muted text-lg font-semibold', r.tone === 'warning' && 'underline decoration-2', r.tone === 'danger' && 'text-red-400')}>
             <span aria-hidden="true">{r.tone === 'grey' ? '? ' : r.tone === 'warning' ? '▲ ' : r.tone === 'danger' ? '✖ ' : ''}</span>{r.text}
+            {r.sub && (
+              <span data-testid={`sub-${r.id}`} data-tone={r.sub.tone} className={cn('mt-1 block text-base font-medium', r.sub.tone === 'grey' ? 'text-muted' : 'text-fg', r.sub.tone === 'warning' && 'underline decoration-2')}>
+                <span aria-hidden="true">{r.sub.tone === 'warning' ? '▲ ' : ''}</span>{r.sub.text}
+              </span>
+            )}
           </dd>
         </div>
       ))}
