@@ -33,13 +33,13 @@ export default function TopStrip({ fetchFn, onLogout, mute, controls, children }
   const items = useMemo(() => openItems(alerts, episodes, nodes), [alerts, episodes, nodes]);
   return (
     <>
-      <nav aria-label="Session" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-2">
+      <nav aria-label="Session" className="flex flex-col gap-y-2 px-5 py-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-4">
         <span className="flex items-center gap-3">
           <span aria-hidden="true" className="grid size-10 place-items-center rounded-xl bg-accent text-base font-bold text-canvas">PPE</span>
           <span className="text-2xl font-bold tracking-tight">{session ? (session.session_label ?? `Session ${session.session_id}`) : 'No session'}</span>
           {session && <span data-testid="mode-word" className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-2 px-3 py-0.5 text-lg font-bold text-fg"><span aria-hidden="true" className={session.mode === 'LIVE' ? 'size-2 rounded-full bg-emerald-400' : 'size-2 rounded-full bg-dim'} />{session.mode === 'LIVE' ? 'LIVE' : 'TEST'}</span>}
         </span>
-        <span className="ml-auto flex flex-wrap items-center justify-end gap-2">
+        <span className="flex flex-wrap items-center gap-2 lg:ml-auto lg:justify-end">
           {controls}
           {mute}
           <button type="button" className={GHOST} aria-expanded={sessions} onClick={() => setSessions((v) => !v)}><Ico d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />Sessions</button>

@@ -60,7 +60,7 @@ export default function WearerConfirm({ api }: { api: Api }) {
   // Nothing confirmed yet (first time, or a new shift): the choices sit inline in the top right.
   if (blocked && !changing) {
     return (
-      <div role="group" aria-label="Who wears the jackets today" className="enter flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-surface px-2 py-0.5">
+      <div role="group" aria-label="Who wears the jackets today" className="enter flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border border-line bg-surface px-3 py-1.5">
         {dropdowns(false)}
         {confirmBtn}
         {msg && <p role="alert" className="m-0 basis-full text-base">{msg}</p>}

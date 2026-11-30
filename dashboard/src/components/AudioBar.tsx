@@ -39,7 +39,7 @@ export default function AudioBar({ gate, before, startBlocked, showMute = true, 
     </>
   );
   const hasNotices = Boolean((g.started && g.wakeLost) || g.msg || g.muteMsg || g.hiddenReturn);
-  if (part === 'controls') return <div role="group" aria-label="Sound and screen" data-testid="audio-bar" className="flex flex-wrap items-center justify-end gap-2 text-lg text-fg">{state}</div>;
+  if (part === 'controls') return <div role="group" aria-label="Sound and screen" data-testid="audio-bar" className="flex flex-wrap items-center gap-x-2 gap-y-2.5 text-lg text-fg lg:justify-end">{state}</div>;
   if (part === 'notices') return hasNotices ? <section aria-label="Sound notices" data-testid="audio-notices" className="enter flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line bg-canvas/60 px-5 py-2 text-lg text-fg">{notices}</section> : null;
   return (
     <section aria-label="Sound and screen" data-testid="audio-bar" className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line bg-canvas/60 px-5 py-2 text-lg text-fg">
