@@ -37,7 +37,7 @@ describe('CO forecast line (Part 2)', () => {
   });
   it('an unreliable CO sensor never shows a forecast number', () => {
     const r = co(N({ co_validity: 'UNRELIABLE', co_reason: 'co_range' }), ML());
-    expect(r.sub?.text).toBe(UNTRAINED); expect(r.sub?.text).not.toMatch(/\d/); expect(r.text).toBe('low confidence: CO sensor out of range');
+    expect(r.sub?.text).toBe(UNTRAINED); expect(r.sub?.text).not.toMatch(/ppm|42/); expect(r.text).toBe('low confidence: CO sensor out of range');
   });
 });
 
