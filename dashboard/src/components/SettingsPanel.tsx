@@ -5,6 +5,8 @@ import { activeMessage, addMessage, assignMessage, checkEdit, checkForm, checkWi
 import { realSaveDeps, type SaveDeps } from '../api/shift.ts';
 import { useLive } from '../store/live.ts';
 import { setWearers } from '../store/wearers.ts';
+import ConsentForm from './ConsentForm.tsx'; // part 3: the consent form in Settings
+import { CONSENT_FORM_VERSION } from '../lib/consentText.ts';
 
 // Settings look (Design A): one container, thin dividers, no inner cards. Rule colour --color-rule, small grey text --color-muted / --color-dim.
 const FIELD = 'min-h-12 w-full rounded-xl border border-rule bg-surface-2 px-3.5 text-[17px] text-fg focus:border-accent focus:outline-none';
@@ -38,15 +40,20 @@ export default function SettingsPanel({ api, onClose, saveDeps }: { api: Api; on
   }, [api]);
   useEffect(() => { void run(); }, [run]);
   function set<K extends keyof Form>(k: K, v: Form[K]) { setForm((f) => ({ ...f, [k]: v })); }
+  // Part 3: Accept ticks the consent box and fills the form version (the witness stays the operator's to type); Decline unticks it and blocks saving.
+  const [declined, setDeclined] = useState(false);
+  const acceptConsent = () => { setDeclined(false); setFormError(null); setForm((f) => ({ ...f, consent: true, formVersion: f.formVersion.trim() === '' ? CONSENT_FORM_VERSION : f.formVersion })); };
+  const declineConsent = () => { setDeclined(true); setFormError(null); setForm((f) => ({ ...f, consent: false })); };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (declined) { setFormError('Consent was declined. A firefighter cannot be saved without consent. Choose Accept in the consent form first.'); return; }
     const c = checkForm(form, localToday());
     if ('error' in c) { setFormError(c.error); return; }
     setFormError(null); setBusy(true);
     const r = await postFirefighter(api, c.body);
     setBusy(false);
-    if (r.kind === 'ok') { setNote(addMessage(r)); setForm(emptyForm(localToday())); setOpen(false); await run(); } else setFormError(addMessage(r));
+    if (r.kind === 'ok') { setNote(addMessage(r)); setForm(emptyForm(localToday())); setDeclined(false); setOpen(false); await run(); } else setFormError(addMessage(r));
   };
   const assign = async (nodeId: number, chosen: string) => {
     setBusy(true); setNote(null);
@@ -175,6 +182,8 @@ export default function SettingsPanel({ api, onClose, saveDeps }: { api: Api; on
             </div>
           </section>
 
+          <ConsentForm choice={declined ? 'declined' : form.consent ? 'accepted' : null} busy={busy} onAccept={acceptConsent} onDecline={declineConsent} />
+
           <section aria-label="Add firefighter" className={ROW}>
             <h3 className={TITLE}>Add firefighter</h3>
             <div>
@@ -196,7 +205,7 @@ export default function SettingsPanel({ api, onClose, saveDeps }: { api: Api; on
                   <label className={LABEL}>Years of service (optional)<input className={FIELD} inputMode="decimal" value={form.years} onChange={(e) => set('years', e.target.value)} /></label>
                   <fieldset className="space-y-4 border-0 p-0 md:col-span-3">
                     <legend className="mb-4 w-full border-t border-rule pt-5 text-lg font-bold">Consent</legend>
-                    <label className="flex items-center gap-3"><input type="checkbox" className="size-[22px] accent-accent" checked={form.consent} onChange={(e) => set('consent', e.target.checked)} />Consent given: the firefighter signed the consent form</label>
+                    <label className="flex items-center gap-3"><input type="checkbox" className="size-[22px] accent-accent" checked={form.consent} onChange={(e) => { set('consent', e.target.checked); if (e.target.checked) setDeclined(false); }} />Consent given: the firefighter signed the consent form</label>
                     <div className="grid gap-5 md:grid-cols-3">
                       <label className={LABEL}>Consent form version<input className={FIELD} value={form.formVersion} maxLength={40} onChange={(e) => set('formVersion', e.target.value)} /></label>
                       <label className={LABEL}>Witness name<input className={FIELD} value={form.witness} maxLength={80} autoComplete="off" onChange={(e) => set('witness', e.target.value)} /></label>
