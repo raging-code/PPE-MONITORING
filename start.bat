@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableDelayedExpansion
-title PPE Monitoring - Launcher
+title PPE Monitoring - LIVE
 cd /d "%~dp0"
 
 echo ============================================================
@@ -90,7 +90,7 @@ set "PPE_PORT=%PPE_PORT: =%"
 
 echo.
 echo ============================================================
-echo   Starting the PPE Monitoring host (simulated data mode)
+echo   Starting the PPE Monitoring host (LIVE - real hardware mode)
 echo.
 echo   Once it says "Uvicorn running", open this in your browser:
 echo.
@@ -101,7 +101,7 @@ echo   Close this window (or press CTRL+C) to stop the system.
 echo ============================================================
 echo.
 
-"%VENV_PY%" -m ppe_host.main --mode SIMULATOR
+"%VENV_PY%" -m ppe_host.main --mode LIVE
 
 echo.
 echo ------------------------------------------------------------
