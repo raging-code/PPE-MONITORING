@@ -91,7 +91,7 @@ function SimWidget() {
     <div data-testid="sim-widget" className="fixed z-[60]" style={{ left: pos.x, top: pos.y, width: FAB, height: FAB }}>
       <button
         type="button" data-testid="sim-fab" aria-expanded={open} aria-label="Simulation tools. Press to open or close. Drag to move, or use the arrow keys."
-        className="relative flex size-14 cursor-grab touch-none select-none items-center justify-center rounded-full border-2 border-white/40 bg-level-warning text-lg font-extrabold text-ink shadow-xl shadow-black/60 active:cursor-grabbing"
+        className="relative flex size-14 min-h-11 cursor-grab touch-none select-none items-center justify-center rounded-full border-2 border-white/40 bg-level-warning text-lg font-extrabold text-ink shadow-xl shadow-black/60 active:cursor-grabbing"
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onKeyDown={key}
         onClick={() => { if (swallow.current) { swallow.current = false; return; } simStore.setState((s) => ({ open: !s.open })); }}
       >
