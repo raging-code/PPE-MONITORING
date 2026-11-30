@@ -74,11 +74,11 @@ const type = (label: string, value: string) => fireEvent.change(screen.getByLabe
 
 describe('Settings with optional values', () => {
   it('lists a person with no profile values by alias, with a dash for each empty value, and does not break', async () => {
-    const panel = await open(host()); const tr = (await within(panel).findByText('FFR-03')).closest('tr') as HTMLElement;
+    const panel = await open(host()); const tr = (await within(panel).findByRole('cell', { name: 'FFR-03' })).closest('tr') as HTMLElement;
     expect(within(tr).getAllByText('—')).toHaveLength(6); expect(within(tr).getByText('Active')).not.toBeNull();
   });
   it('says what is still required and saves a profile that holds only the consent record', async () => {
-    const h = host(); await open(h); await screen.findByText('FFR-03'); fireEvent.click(screen.getByRole('button', { name: 'Add firefighter' }));
+    const h = host(); await open(h); await screen.findByRole('cell', { name: 'FFR-03' }); fireEvent.click(screen.getByRole('button', { name: 'Add firefighter' }));
     expect(screen.getByText(/optional except the consent tick/)).not.toBeNull();
     fireEvent.click(screen.getByLabelText(/Consent given/)); type('Consent form version', 'v1'); type('Witness name', 'Witness One');
     fireEvent.click(screen.getByRole('button', { name: 'Save firefighter' }));
@@ -86,7 +86,7 @@ describe('Settings with optional values', () => {
     expect(h.calls.find((c) => c.method === 'POST')?.body).toEqual({ ...NO_VALUES, consent: true, consent_form_version: 'v1', consent_witness: 'Witness One', consent_date: localToday() });
   });
   it('still sends nothing without the consent tick, and still checks a typed value', async () => {
-    const h = host(); await open(h); await screen.findByText('FFR-03'); fireEvent.click(screen.getByRole('button', { name: 'Add firefighter' }));
+    const h = host(); await open(h); await screen.findByRole('cell', { name: 'FFR-03' }); fireEvent.click(screen.getByRole('button', { name: 'Add firefighter' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save firefighter' })); expect((await screen.findByRole('alert')).textContent).toContain('Tick the consent box');
     type('Age (years)', '99'); fireEvent.click(screen.getByRole('button', { name: 'Save firefighter' })); expect((await screen.findByRole('alert')).textContent).toBe('Age must be 16 to 80.');
     expect(h.calls.filter((c) => c.method === 'POST')).toHaveLength(0);
