@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-// Part 3: the consent form in Settings. Accept ticks the consent box of the Add firefighter form, Decline blocks saving.
+// Part 3: the consent form lives in Add firefighter as a button. Pressed, it opens a pop-up with the text and Accept / Decline.
+// Accept ticks the consent box of the Add firefighter form, Decline blocks saving. Settings has no consent section of its own.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import TopStrip from '../src/components/TopStrip.tsx';
@@ -28,53 +29,76 @@ const live = () => liveStore.setState(apply(initialState('CONNECTING'), snapshot
 beforeEach(() => { window.sessionStorage.clear(); window.sessionStorage.setItem('ppe_token', 't'); wearerStore.setState({ byNode: {} }); });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 const open = async (h: ReturnType<typeof host>) => { live(); render(<TopStrip fetchFn={h.fetchFn} />); fireEvent.click(screen.getByRole('button', { name: 'Settings' })); await screen.findByRole('region', { name: 'Settings' }); await screen.findByText('Sam Example'); };
+const openAdd = () => fireEvent.click(screen.getByRole('button', { name: 'Add firefighter' }));
+const openConsent = () => fireEvent.click(screen.getByRole('button', { name: 'Consent form' }));
+const popup = () => screen.queryByRole('dialog', { name: 'Consent agreement' });
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const fillProfile = () => { type('Full name', 'Pat Other'); type('Age (years)', '40'); type('Height (cm)', '170'); type('Weight (kg)', '70'); type('Resting heart rate (bpm)', '60'); type('Smoker', 'no'); };
 const status = () => screen.getByTestId('consent-status');
 
-describe('consent form in Settings (Part 3)', () => {
-  it('shows the consent text and the two choices without opening Add firefighter', async () => {
+describe('consent form in Add firefighter (Part 3)', () => {
+  it('has no consent section in Settings: the text and the choices stay hidden until the button is pressed', async () => {
     await open(host());
-    const box = screen.getByRole('region', { name: 'Consent form text' });
+    expect(screen.queryByRole('region', { name: 'Consent agreement' })).toBeNull(); expect(screen.queryByRole('region', { name: 'Consent form text' })).toBeNull();
+    expect(screen.queryByText(CONSENT_TITLE)).toBeNull(); expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull(); expect(screen.queryByRole('button', { name: 'Consent form' })).toBeNull();
+    openAdd();
+    expect(screen.getByRole('button', { name: 'Consent form' })).not.toBeNull(); expect(popup()).toBeNull(); expect(screen.queryByText(CONSENT_TITLE)).toBeNull();
+    expect(status().getAttribute('data-choice')).toBe('none');
+  });
+  it('the Consent form button opens a pop-up with the text, Accept and Decline', async () => {
+    await open(host()); openAdd(); openConsent();
+    const box = within(popup() as HTMLElement).getByRole('region', { name: 'Consent form text' });
     expect(within(box).getByText(CONSENT_TITLE)).not.toBeNull();
     for (const p of CONSENT_PARAGRAPHS) expect(within(box).getByText(p)).not.toBeNull();
     expect(screen.getByRole('button', { name: 'Accept' })).not.toBeNull(); expect(screen.getByRole('button', { name: 'Decline' })).not.toBeNull();
-    expect(status().getAttribute('data-choice')).toBe('none');
-    expect(screen.queryByRole('form', { name: 'New firefighter' })).toBeNull();
+    expect(screen.getByRole('form', { name: 'New firefighter' })).not.toBeNull();
   });
-  it('Accept ticks the consent box and fills the form version, and the witness is still needed', async () => {
-    const h = host(); await open(h);
+  it('the pop-up is centred over a dimmed, blurred backdrop, above Settings', async () => {
+    await open(host()); openAdd(); openConsent();
+    const backdrop = (popup() as HTMLElement).parentElement as HTMLElement;
+    expect(backdrop.className).toContain('fixed'); expect(backdrop.className).toContain('inset-0'); expect(backdrop.className).toContain('items-center'); expect(backdrop.className).toContain('justify-center'); expect(backdrop.className).toContain('backdrop-blur');
+    expect(backdrop.parentElement).toBe(document.body);
+  });
+  it('Accept closes the pop-up, ticks the consent box and fills the form version, and the witness is still needed', async () => {
+    const h = host(); await open(h); openAdd(); openConsent();
     fireEvent.click(screen.getByRole('button', { name: 'Accept' }));
-    expect(status().getAttribute('data-choice')).toBe('accepted'); expect(screen.getByRole('button', { name: 'Accept' }).getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name: 'Add firefighter' }));
+    expect(popup()).toBeNull(); expect(status().getAttribute('data-choice')).toBe('accepted');
     expect((screen.getByLabelText(/Consent given/) as HTMLInputElement).checked).toBe(true);
     expect((screen.getByLabelText('Consent form version') as HTMLInputElement).value).toBe(CONSENT_FORM_VERSION);
     fillProfile(); fireEvent.click(screen.getByRole('button', { name: 'Save firefighter' }));
     expect((await screen.findByRole('alert')).textContent).toContain('witness'); expect(h.calls.filter((c) => c.method === 'POST')).toHaveLength(0);
   });
   it('Accept does not overwrite a form version already typed', async () => {
-    await open(host()); fireEvent.click(screen.getByRole('button', { name: 'Add firefighter' })); type('Consent form version', 'v9');
+    await open(host()); openAdd(); type('Consent form version', 'v9'); openConsent();
     fireEvent.click(screen.getByRole('button', { name: 'Accept' })); expect((screen.getByLabelText('Consent form version') as HTMLInputElement).value).toBe('v9');
   });
-  it('Decline unticks the box and blocks saving, even with every field filled', async () => {
-    const h = host(); await open(h); fireEvent.click(screen.getByRole('button', { name: 'Add firefighter' }));
+  it('Decline closes the pop-up, unticks the box and blocks saving, even with every field filled', async () => {
+    const h = host(); await open(h); openAdd();
     fillProfile(); type('Witness name', 'Witness One'); fireEvent.click(screen.getByLabelText(/Consent given/));
-    fireEvent.click(screen.getByRole('button', { name: 'Decline' }));
-    expect(status().getAttribute('data-choice')).toBe('declined'); expect((screen.getByLabelText(/Consent given/) as HTMLInputElement).checked).toBe(false);
+    openConsent(); fireEvent.click(screen.getByRole('button', { name: 'Decline' }));
+    expect(popup()).toBeNull(); expect(status().getAttribute('data-choice')).toBe('declined'); expect((screen.getByLabelText(/Consent given/) as HTMLInputElement).checked).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Save firefighter' }));
     expect((await screen.findByRole('alert')).textContent).toContain('Consent was declined'); expect(h.calls.filter((c) => c.method === 'POST')).toHaveLength(0);
   });
-  it('after a Decline, Accept lets the profile save with the consent record, and the answer is cleared afterwards', async () => {
-    const h = host(); await open(h); fireEvent.click(screen.getByRole('button', { name: 'Add firefighter' }));
-    fillProfile(); type('Witness name', 'Witness One'); fireEvent.click(screen.getByRole('button', { name: 'Decline' })); fireEvent.click(screen.getByRole('button', { name: 'Accept' }));
+  it('after a Decline, opening the form again and pressing Accept lets the profile save with the consent record, and the answer is cleared afterwards', async () => {
+    const h = host(); await open(h); openAdd();
+    fillProfile(); type('Witness name', 'Witness One');
+    openConsent(); fireEvent.click(screen.getByRole('button', { name: 'Decline' })); openConsent(); fireEvent.click(screen.getByRole('button', { name: 'Accept' }));
     fireEvent.click(screen.getByRole('button', { name: 'Save firefighter' }));
     expect(await screen.findByText('Saved as FFR-02.')).not.toBeNull();
     const post = h.calls.find((c) => c.method === 'POST'); expect(post?.body).toMatchObject({ full_name: 'Pat Other', consent: true, consent_form_version: CONSENT_FORM_VERSION, consent_witness: 'Witness One' });
-    expect(status().getAttribute('data-choice')).toBe('none');
+    openAdd(); expect(status().getAttribute('data-choice')).toBe('none');
   });
   it('ticking the box by hand clears a Decline', async () => {
-    await open(host()); fireEvent.click(screen.getByRole('button', { name: 'Add firefighter' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Decline' })); expect(status().getAttribute('data-choice')).toBe('declined');
+    await open(host()); openAdd();
+    openConsent(); fireEvent.click(screen.getByRole('button', { name: 'Decline' })); expect(status().getAttribute('data-choice')).toBe('declined');
     fireEvent.click(screen.getByLabelText(/Consent given/)); expect(status().getAttribute('data-choice')).toBe('accepted');
+  });
+  it('the X, Escape and a click on the backdrop close only the consent pop-up: no answer is given and Settings stays open', async () => {
+    await open(host()); openAdd();
+    openConsent(); fireEvent.click(screen.getByRole('button', { name: 'Close consent form' })); expect(popup()).toBeNull();
+    openConsent(); fireEvent.keyDown(document, { key: 'Escape' }); expect(popup()).toBeNull();
+    openConsent(); fireEvent.click((popup() as HTMLElement).parentElement as HTMLElement); expect(popup()).toBeNull();
+    expect(status().getAttribute('data-choice')).toBe('none'); expect(screen.getByRole('region', { name: 'Settings' })).not.toBeNull(); expect(screen.getByRole('form', { name: 'New firefighter' })).not.toBeNull();
   });
 });

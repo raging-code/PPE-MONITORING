@@ -5,7 +5,7 @@ import { activeMessage, addMessage, assignMessage, checkEdit, checkForm, checkWi
 import { realSaveDeps, type SaveDeps } from '../api/shift.ts';
 import { useLive } from '../store/live.ts';
 import { setWearers } from '../store/wearers.ts';
-import ConsentForm from './ConsentForm.tsx'; // part 3: the consent form in Settings
+import ConsentForm, { consentStatus } from './ConsentForm.tsx'; // part 3: the consent form pop-up, opened from Add firefighter
 import { CONSENT_FORM_VERSION } from '../lib/consentText.ts';
 
 // Settings look (Design A): one container, thin dividers, no inner cards. Rule colour --color-rule, small grey text --color-muted / --color-dim.
@@ -40,10 +40,10 @@ export default function SettingsPanel({ api, onClose, saveDeps }: { api: Api; on
   }, [api]);
   useEffect(() => { void run(); }, [run]);
   function set<K extends keyof Form>(k: K, v: Form[K]) { setForm((f) => ({ ...f, [k]: v })); }
-  // Part 3: Accept ticks the consent box and fills the form version (the witness stays the operator's to type); Decline unticks it and blocks saving.
-  const [declined, setDeclined] = useState(false);
-  const acceptConsent = () => { setDeclined(false); setFormError(null); setForm((f) => ({ ...f, consent: true, formVersion: f.formVersion.trim() === '' ? CONSENT_FORM_VERSION : f.formVersion })); };
-  const declineConsent = () => { setDeclined(true); setFormError(null); setForm((f) => ({ ...f, consent: false })); };
+  // Part 3: the Consent form button in Add firefighter opens the pop-up. Accept ticks the consent box and fills the form version (the witness stays the operator's to type); Decline unticks it and blocks saving. Both close the pop-up.
+  const [declined, setDeclined] = useState(false), [consentOpen, setConsentOpen] = useState(false);
+  const acceptConsent = () => { setConsentOpen(false); setDeclined(false); setFormError(null); setForm((f) => ({ ...f, consent: true, formVersion: f.formVersion.trim() === '' ? CONSENT_FORM_VERSION : f.formVersion })); };
+  const declineConsent = () => { setConsentOpen(false); setDeclined(true); setFormError(null); setForm((f) => ({ ...f, consent: false })); };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -182,8 +182,6 @@ export default function SettingsPanel({ api, onClose, saveDeps }: { api: Api; on
             </div>
           </section>
 
-          <ConsentForm choice={declined ? 'declined' : form.consent ? 'accepted' : null} busy={busy} onAccept={acceptConsent} onDecline={declineConsent} />
-
           <section aria-label="Add firefighter" className={ROW}>
             <h3 className={TITLE}>Add firefighter</h3>
             <div>
@@ -206,6 +204,11 @@ export default function SettingsPanel({ api, onClose, saveDeps }: { api: Api; on
                   <label className={LABEL}>Years of service (optional)<input className={FIELD} inputMode="decimal" value={form.years} onChange={(e) => set('years', e.target.value)} /></label>
                   <fieldset className="space-y-4 border-0 p-0 md:col-span-3">
                     <legend className="mb-4 w-full border-t border-rule pt-5 text-lg font-bold">Consent</legend>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <button type="button" className={SOFT} aria-haspopup="dialog" disabled={busy} onClick={() => setConsentOpen(true)}>Consent form</button>
+                      <p data-testid="consent-status" data-choice={declined ? 'declined' : form.consent ? 'accepted' : 'none'} aria-live="polite" className="m-0 font-semibold">{consentStatus(declined ? 'declined' : form.consent ? 'accepted' : null)}</p>
+                    </div>
+                    {consentOpen && <ConsentForm busy={busy} onAccept={acceptConsent} onDecline={declineConsent} onClose={() => setConsentOpen(false)} />}
                     <label className="flex items-center gap-3"><input type="checkbox" className="size-[22px] accent-accent" checked={form.consent} onChange={(e) => { set('consent', e.target.checked); if (e.target.checked) setDeclined(false); }} />Consent given: the firefighter signed the consent form</label>
                     <div className="grid gap-5 md:grid-cols-3">
                       <label className={LABEL}>Consent form version<input className={FIELD} value={form.formVersion} maxLength={40} onChange={(e) => set('formVersion', e.target.value)} /></label>
